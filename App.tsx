@@ -1,20 +1,50 @@
+import React from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AuthProvider } from './src/contexts/AuthContext';
+import { CartProvider } from './src/contexts/CartContext';
+import RootNavigator, { navigationRef } from './src/navigation/RootNavigator';
+import NotificationModal from './src/components/NotificationModal';
+import { useOrderNotifications } from './src/hooks/useOrderNotifications';
 
-export default function App() {
+function AppContent() {
+  const { notification, closeNotification } = useOrderNotifications({
+    navigate: (name: string, params: any) => {
+      if (navigationRef.isReady()) {
+        // @ts-ignore - straightforward escape hatch for global navigation
+        navigationRef.navigate(name, params);
+      }
+    }
+  });
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
+    <>
+      <RootNavigator />
       <StatusBar style="auto" />
-    </View>
+      {notification && (
+        <NotificationModal
+          visible={!!notification}
+          title={notification.title}
+          message={notification.message}
+          icon={notification.icon}
+          type={notification.type}
+          onClose={closeNotification}
+          onAction={notification.onAction}
+          actionText={notification.actionText}
+        />
+      )}
+    </>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <AuthProvider>
+        <CartProvider>
+          <AppContent />
+        </CartProvider>
+      </AuthProvider>
+    </SafeAreaProvider>
+  );
+}
