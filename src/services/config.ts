@@ -1,5 +1,6 @@
 // Local development backend
-export const API_URL = 'http://10.87.5.213:3000';
+export const API_URL = 'https://zen-ful3.onrender.com';
+// export const API_URL = 'https://lovetta-unvitrifiable-ferly.ngrok-free.dev';
 
 export const ENDPOINTS = {
     // Auth
@@ -30,4 +31,14 @@ export const ENDPOINTS = {
     // Reports
     SALES_REPORT: '/reports/sales',
     DASHBOARD_STATS: '/reports/dashboard',
+
+    // Admin
+    ADMIN_STATS: '/admin/stats',
+    ADMIN_USERS: '/admin/users',
+    ADMIN_BAN_USER: (id: string) => `/admin/users/${id}/ban`,
+    ADMIN_FINANCE_OVERVIEW: '/admin/finance/overview',
+    ADMIN_TRANSACTIONS: '/admin/transactions',
+    ADMIN_VENDORS: '/admin/vendors',
+    ADMIN_SUSPEND_VENDOR: (id: string) => `/admin/vendors/${id}/suspend`,
+    ADMIN_ACTIVATE_VENDOR: (id: string) => `/admin/vendors/${id}/activate`,
 };

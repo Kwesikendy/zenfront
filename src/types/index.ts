@@ -2,7 +2,7 @@ export interface User {
     id: string;
     email: string;
     name: string;
-    role: 'USER' | 'OWNER';
+    role: 'USER' | 'OWNER' | 'ADMIN';
 }
 
 export interface AuthResponse {

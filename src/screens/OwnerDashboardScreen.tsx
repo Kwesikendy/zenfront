@@ -97,7 +97,7 @@ export default function OwnerDashboardScreen({ navigation }: any) {
                         <Text style={styles.statLabel}>Active</Text>
                         <Text style={styles.statValue}>
                             {stats
-                                ? stats.statusBreakdown
+                                ? (stats.statusBreakdown || [])
                                     .filter(s => ['PENDING', 'CONFIRMED', 'PREPARING', 'READY'].includes(s.status))
                                     .reduce((acc, curr) => acc + curr.count, 0)
                                 : '--'}

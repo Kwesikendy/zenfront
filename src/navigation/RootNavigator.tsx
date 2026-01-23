@@ -22,6 +22,7 @@ import ManageMenuScreen from '../screens/ManageMenuScreen';
 import MenuDetailScreen from '../screens/MenuDetailScreen';
 import AddMenuItemScreen from '../screens/AddMenuItemScreen';
 import AnalyticsScreen from '../screens/AnalyticsScreen';
+import AdminNavigator from './AdminNavigator';
 
 export const navigationRef = createNavigationContainerRef();
 
@@ -177,7 +178,11 @@ export default function RootNavigator() {
 
     return (
         <NavigationContainer ref={navigationRef}>
-            {user ? <MainStack /> : <AuthStack />}
+            {user ? (
+                user.role === 'ADMIN' ? <AdminNavigator /> : <MainStack />
+            ) : (
+                <AuthStack />
+            )}
         </NavigationContainer>
     );
 }

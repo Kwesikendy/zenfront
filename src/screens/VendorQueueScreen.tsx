@@ -36,6 +36,7 @@ export default function VendorQueueScreen({ navigation }: any) {
             if (restaurants.length === 0) {
                 console.log('VendorQueue: No restaurants found for this owner.');
                 setLoading(false);
+                setOrders([]);
                 return;
             }
             const restaurantId = restaurants[0].id; // Grab the first one
@@ -48,7 +49,7 @@ export default function VendorQueueScreen({ navigation }: any) {
 
             // Filter for active queue items
             console.log('VendorQueue: Fetched Statuses:', allOrders.map(o => o.status));
-            const queueOrders = allOrders.filter(o =>
+            const queueOrders = (allOrders || []).filter(o =>
                 ['PENDING', 'CONFIRMED', 'PREPARING'].includes(o.status)
             ).sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()); // Oldest first
 

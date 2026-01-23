@@ -34,14 +34,14 @@ export default function RestaurantListScreen({ navigation }: any) {
 
     useEffect(() => {
         if (searchQuery) {
-            const filtered = restaurants.filter(
+            const filtered = (restaurants || []).filter(
                 (r) =>
                     r.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                     r.address.toLowerCase().includes(searchQuery.toLowerCase())
             );
             setFilteredRestaurants(filtered);
         } else {
-            setFilteredRestaurants(restaurants);
+            setFilteredRestaurants(restaurants || []);
         }
     }, [searchQuery, restaurants]);
 

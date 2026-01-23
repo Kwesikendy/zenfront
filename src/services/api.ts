@@ -50,6 +50,13 @@ api.interceptors.response.use(
             }
         }
 
+        if (error.response) {
+            console.error('❌ API Error:', error.response.status, error.response.data);
+        } else if (error.request) {
+            console.error('❌ API Network Error (No Response):', error.message);
+        } else {
+            console.error('❌ API Setup Error:', error.message);
+        }
         return Promise.reject(error);
     }
 );
