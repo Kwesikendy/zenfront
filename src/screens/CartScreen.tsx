@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useCart } from '../contexts/CartContext';
 import { API_URL } from '../services/config';
+import { getOptimizedImageUrl } from '../utils/imageOptimizer';
 
 export default function CartScreen({ navigation }: any) {
     const { items, updateQuantity, removeItem, getTotal, clearCart } = useCart();
@@ -35,9 +36,10 @@ export default function CartScreen({ navigation }: any) {
 
     const renderCartItem = ({ item }: any) => (
         <View style={styles.cartItem}>
-            {item.menuItem.imageUrl && (
+            {/* 100x100 is enough for small cart thumbs */}
+            {getOptimizedImageUrl(item.menuItem.imageUrl, 100, 100) && (
                 <Image
-                    source={{ uri: item.menuItem.imageUrl.startsWith('http') ? item.menuItem.imageUrl : `${API_URL}/${item.menuItem.imageUrl}` }}
+                    source={{ uri: getOptimizedImageUrl(item.menuItem.imageUrl, 100, 100)! }}
                     style={styles.itemImage}
                 />
             )}

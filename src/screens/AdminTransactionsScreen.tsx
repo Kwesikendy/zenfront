@@ -112,6 +112,11 @@ export default function AdminTransactionsScreen() {
                 renderItem={renderTransactionItem}
                 keyExtractor={item => item.id}
                 contentContainerStyle={styles.listContent}
+                initialNumToRender={10}
+                maxToRenderPerBatch={10}
+                windowSize={5}
+                removeClippedSubviews={true}
+                showsVerticalScrollIndicator={false}
                 refreshing={refreshing}
                 onRefresh={onRefresh}
                 onEndReached={loadMore}

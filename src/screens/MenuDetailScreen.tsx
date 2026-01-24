@@ -13,6 +13,7 @@ import { menuService } from '../services/restaurantService';
 import { Menu, MenuItem } from '../types';
 import ScaleButton from '../components/ScaleButton';
 import { API_URL } from '../services/config';
+import { getOptimizedImageUrl } from '../utils/imageOptimizer';
 
 export default function MenuDetailScreen({ route, navigation }: any) {
     const { menuId, title, restaurantId } = route.params;
@@ -47,8 +48,12 @@ export default function MenuDetailScreen({ route, navigation }: any) {
                 <Text style={styles.itemPrice}>GH₵{Number(item.price).toFixed(2)}</Text>
             </View>
             <View style={styles.itemImageContainer}>
-                {item.imageUrl ? (
-                    <Image source={{ uri: item.imageUrl.startsWith('http') ? item.imageUrl : `${API_URL}/${item.imageUrl}` }} style={styles.itemImage} />
+                {/* 200x200 is sufficient for list items */}
+                {getOptimizedImageUrl(item.imageUrl, 200, 200) ? (
+                    <Image
+                        source={{ uri: getOptimizedImageUrl(item.imageUrl, 200, 200)! }}
+                        style={styles.itemImage}
+                    />
                 ) : (
                     <View style={styles.placeholderImage}>
                         <Ionicons name="fast-food-outline" size={24} color="#ccc" />
@@ -82,6 +87,11 @@ export default function MenuDetailScreen({ route, navigation }: any) {
                 renderItem={renderItem}
                 keyExtractor={(item) => item.id}
                 contentContainerStyle={styles.list}
+                initialNumToRender={10}
+                maxToRenderPerBatch={10}
+                windowSize={5}
+                removeClippedSubviews={true}
+                showsVerticalScrollIndicator={false}
                 ListEmptyComponent={
                     <View style={styles.emptyContainer}>
                         <Ionicons name="pizza-outline" size={64} color="#ddd" />

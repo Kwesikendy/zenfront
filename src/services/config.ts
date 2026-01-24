@@ -1,6 +1,6 @@
 // Local development backend
-// export const API_URL = 'https://zen-ful3.onrender.com';
-export const API_URL = 'http://10.14.83.36:3000';
+// export const API_URL = 'http://10.14.83.36:3000';
+export const API_URL = 'https://zen-ful3.onrender.com';
 
 export const ENDPOINTS = {
     // Auth

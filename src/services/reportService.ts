@@ -7,6 +7,13 @@ export interface DashboardStats {
     todaysRevenue: number;
     todaysOrders: number;
     statusBreakdown: { status: string; count: number }[];
+
+    // New Fields for Enhanced Analytics
+    balanceDue: number;
+    totalEarnings: number;
+    totalPaidOut: number;
+    topItems: { id: string; name: string; qty: number; revenue: number }[];
+    recentCustomers: { id: string; name: string; email?: string; lastOrderDate: string }[];
 }
 
 export const reportService = {

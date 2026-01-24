@@ -7,6 +7,9 @@ import RootNavigator, { navigationRef } from './src/navigation/RootNavigator';
 import NotificationModal from './src/components/NotificationModal';
 import { useOrderNotifications } from './src/hooks/useOrderNotifications';
 
+import { AppState, AppStateStatus } from 'react-native';
+import socketService from './src/services/socketService';
+
 function AppContent() {
   const { notification, closeNotification } = useOrderNotifications({
     navigate: (name: string, params: any) => {
@@ -16,6 +19,23 @@ function AppContent() {
       }
     }
   });
+
+  // Battery Saving: Disconnect socket when app is in background
+  React.useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextAppState) => {
+      if (nextAppState === 'active') {
+        console.log('App active - Connecting socket');
+        socketService.connect();
+      } else if (nextAppState === 'background') {
+        console.log('App background - Disconnecting socket to save battery');
+        socketService.disconnect();
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, []);
 
   return (
     <>

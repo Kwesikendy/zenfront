@@ -24,6 +24,7 @@ import { API_URL } from '../services/config';
 import OptionsModal from '../components/OptionsModal';
 import ScaleButton from '../components/ScaleButton';
 import SuccessModal from '../components/SuccessModal';
+import { getOptimizedImageUrl } from '../utils/imageOptimizer';
 
 const { width } = Dimensions.get('window');
 
@@ -111,12 +112,10 @@ export default function RestaurantDetailScreen({ route, navigation }: any) {
                 onPress={() => handleAddToCart(item)}
             >
                 <View style={styles.itemImageContainer}>
-                    {item.imageUrl ? (
+                    {getOptimizedImageUrl(item.imageUrl, 400, 400) ? (
                         <Image
                             source={{
-                                uri: item.imageUrl.startsWith('http')
-                                    ? item.imageUrl
-                                    : `${API_URL}/${item.imageUrl}`
+                                uri: getOptimizedImageUrl(item.imageUrl, 400, 400)!
                             }}
                             style={styles.itemImage}
                         />
