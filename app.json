@@ -3,6 +3,7 @@
     "name": "Zenran",
     "slug": "zenran-mobile",
     "version": "1.0.0",
+    "scheme": "zenran",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",

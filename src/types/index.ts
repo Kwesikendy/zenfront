@@ -18,6 +18,8 @@ export interface Restaurant {
     phone?: string;
     ownerId: string;
     createdAt: string;
+    isVerified?: boolean;
+    isVisible?: boolean;
 }
 
 export interface Menu {

@@ -2,10 +2,11 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 
 interface StatusBadgeProps {
-    status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'PAID' | 'SETTLED' | 'ACTIVE' | 'SUSPENDED';
+    status: string;
+    color?: string;
 }
 
-export default function StatusBadge({ status }: StatusBadgeProps) {
+export default function StatusBadge({ status, color }: StatusBadgeProps) {
     const getStatusConfig = () => {
         switch (status) {
             case 'COMPLETED':
@@ -24,11 +25,13 @@ export default function StatusBadge({ status }: StatusBadgeProps) {
     };
 
     const config = getStatusConfig();
+    const finalColor = color || config.text;
+    const finalBg = color ? `${color}20` : config.bg;
 
     return (
-        <View style={[styles.badge, { backgroundColor: config.bg }]}>
-            <View style={[styles.dot, { backgroundColor: config.text }]} />
-            <Text style={[styles.text, { color: config.text }]}>{config.label}</Text>
+        <View style={[styles.badge, { backgroundColor: finalBg }]}>
+            <View style={[styles.dot, { backgroundColor: finalColor }]} />
+            <Text style={[styles.text, { color: finalColor }]}>{config.label}</Text>
         </View>
     );
 }

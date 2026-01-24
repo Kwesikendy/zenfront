@@ -27,6 +27,12 @@ api.interceptors.response.use(
     async (error) => {
         const originalRequest = error.config;
 
+
+        if (error.response?.status === 403) {
+            console.warn('⚠️ 403 Forbidden - Permission Denied');
+            // Do NOT auto-logout. Let the UI handle the permission error.
+        }
+
         if (error.response?.status === 401 && !originalRequest._retry) {
             originalRequest._retry = true;
 

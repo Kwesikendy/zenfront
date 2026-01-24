@@ -48,7 +48,7 @@ export default function MenuDetailScreen({ route, navigation }: any) {
             </View>
             <View style={styles.itemImageContainer}>
                 {item.imageUrl ? (
-                    <Image source={{ uri: `${API_URL}/${item.imageUrl}` }} style={styles.itemImage} />
+                    <Image source={{ uri: item.imageUrl.startsWith('http') ? item.imageUrl : `${API_URL}/${item.imageUrl}` }} style={styles.itemImage} />
                 ) : (
                     <View style={styles.placeholderImage}>
                         <Ionicons name="fast-food-outline" size={24} color="#ccc" />

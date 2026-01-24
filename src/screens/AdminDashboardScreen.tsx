@@ -25,8 +25,12 @@ export default function AdminDashboardScreen() {
         try {
             const data = await adminService.getFinanceOverview();
             setFinanceData(data);
-        } catch (error) {
+        } catch (error: any) {
             console.error('Failed to load finance data:', error);
+            if (error.response?.status === 403 || error.response?.status === 401) {
+                alert('Session expired. Please log in again.');
+                logout();
+            }
         }
     };
 
@@ -172,10 +176,13 @@ export default function AdminDashboardScreen() {
                             </LinearGradient>
                         </TouchableOpacity>
 
-                        <TouchableOpacity style={styles.actionCard}>
-                            <LinearGradient colors={['#4CAF5020', '#4CAF5010']} style={styles.actionGradient}>
-                                <MaterialCommunityIcons name="file-export" size={28} color="#4CAF50" />
-                                <Text style={styles.actionText}>Export</Text>
+                        <TouchableOpacity
+                            style={styles.actionCard}
+                            onPress={() => (navigation as any).navigate('AdminVerification')}
+                        >
+                            <LinearGradient colors={['#FF980020', '#FF980010']} style={styles.actionGradient}>
+                                <MaterialCommunityIcons name="store-clock-outline" size={28} color="#FF9800" />
+                                <Text style={styles.actionText}>Verification</Text>
                             </LinearGradient>
                         </TouchableOpacity>
 

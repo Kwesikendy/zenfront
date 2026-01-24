@@ -1,6 +1,6 @@
 // Local development backend
-export const API_URL = 'https://zen-ful3.onrender.com';
-// export const API_URL = 'https://lovetta-unvitrifiable-ferly.ngrok-free.dev';
+// export const API_URL = 'https://zen-ful3.onrender.com';
+export const API_URL = 'http://10.14.83.36:3000';
 
 export const ENDPOINTS = {
     // Auth
@@ -41,4 +41,8 @@ export const ENDPOINTS = {
     ADMIN_VENDORS: '/admin/vendors',
     ADMIN_SUSPEND_VENDOR: (id: string) => `/admin/vendors/${id}/suspend`,
     ADMIN_ACTIVATE_VENDOR: (id: string) => `/admin/vendors/${id}/activate`,
+    ADMIN_PENDING_RESTAURANTS: '/admin/restaurants/pending',
+    ADMIN_VERIFY_RESTAURANT: (id: string) => `/admin/restaurants/${id}/verify`,
+    ADMIN_REJECT_RESTAURANT: (id: string) => `/admin/restaurants/${id}/reject`,
+    ADMIN_TOGGLE_VISIBILITY: (id: string) => `/admin/restaurants/${id}/visibility`,
 };

@@ -7,6 +7,10 @@ import AdminUsersScreen from '../screens/AdminUsersScreen';
 import RestaurantListScreen from '../screens/RestaurantListScreen';
 import RestaurantDetailScreen from '../screens/RestaurantDetailScreen';
 
+import AdminTransactionsScreen from '../screens/AdminTransactionsScreen';
+import AdminVendorsScreen from '../screens/AdminVendorsScreen';
+import AdminVerificationScreen from '../screens/AdminVerificationScreen';
+
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
@@ -60,6 +64,9 @@ export default function AdminNavigator() {
         <Stack.Navigator screenOptions={{ headerShown: false }}>
             <Stack.Screen name="AdminTabs" component={AdminTabNavigator} />
             <Stack.Screen name="RestaurantDetail" component={RestaurantDetailScreen} />
+            <Stack.Screen name="AdminTransactions" component={AdminTransactionsScreen} />
+            <Stack.Screen name="AdminVendors" component={AdminVendorsScreen} />
+            <Stack.Screen name="AdminVerification" component={AdminVerificationScreen} />
         </Stack.Navigator>
     );
 }

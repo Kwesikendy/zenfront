@@ -11,6 +11,9 @@ import {
     Platform,
     ScrollView,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import * as Animatable from 'react-native-animatable';
 import { useAuth } from '../contexts/AuthContext';
 
 export default function RegisterScreen({ navigation }: any) {
@@ -19,6 +22,8 @@ export default function RegisterScreen({ navigation }: any) {
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [role, setRole] = useState<'USER' | 'OWNER'>('USER');
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const { register } = useAuth();
 
@@ -49,193 +54,306 @@ export default function RegisterScreen({ navigation }: any) {
     };
 
     return (
-        <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            style={styles.container}
-        >
-            <ScrollView contentContainerStyle={styles.scrollContent}>
-                <View style={styles.content}>
-                    <Text style={styles.title}>Create Account</Text>
-                    <Text style={styles.subtitle}>Join Zenran today</Text>
+        <LinearGradient colors={['#FF6B35', '#FF8C61']} style={styles.container}>
+            <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                style={styles.keyboardView}
+            >
+                <ScrollView
+                    contentContainerStyle={styles.scrollContent}
+                    showsVerticalScrollIndicator={false}
+                >
+                    <Animatable.View animation="fadeInDown" duration={1000} style={styles.logoContainer}>
+                        <View style={styles.logoCircle}>
+                            <MaterialCommunityIcons name="account-plus" size={64} color="#FF6B35" />
+                        </View>
+                        <Text style={styles.appName}>Zenran</Text>
+                        <Text style={styles.tagline}>Create your account today</Text>
+                    </Animatable.View>
 
-                    <TextInput
-                        style={styles.input}
-                        placeholder="Full Name"
-                        placeholderTextColor="#999"
-                        value={name}
-                        onChangeText={setName}
-                    />
+                    <Animatable.View animation="fadeInUp" delay={300} duration={1000} style={styles.formContainer}>
+                        <Text style={styles.headerTitle}>Get Started</Text>
 
-                    <TextInput
-                        style={styles.input}
-                        placeholder="Email"
-                        placeholderTextColor="#999"
-                        value={email}
-                        onChangeText={setEmail}
-                        autoCapitalize="none"
-                        keyboardType="email-address"
-                    />
+                        <View style={styles.inputContainer}>
+                            <Ionicons name="person-outline" size={20} color="#666" style={styles.inputIcon} />
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Full Name"
+                                placeholderTextColor="#999"
+                                value={name}
+                                onChangeText={setName}
+                                autoCapitalize="words"
+                            />
+                        </View>
 
-                    <TextInput
-                        style={styles.input}
-                        placeholder="Password"
-                        placeholderTextColor="#999"
-                        value={password}
-                        onChangeText={setPassword}
-                        secureTextEntry
-                    />
+                        <View style={styles.inputContainer}>
+                            <Ionicons name="mail-outline" size={20} color="#666" style={styles.inputIcon} />
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Email"
+                                placeholderTextColor="#999"
+                                value={email}
+                                onChangeText={setEmail}
+                                autoCapitalize="none"
+                                keyboardType="email-address"
+                            />
+                        </View>
 
-                    <TextInput
-                        style={styles.input}
-                        placeholder="Confirm Password"
-                        placeholderTextColor="#999"
-                        value={confirmPassword}
-                        onChangeText={setConfirmPassword}
-                        secureTextEntry
-                    />
-
-                    <View style={styles.roleContainer}>
-                        <Text style={styles.roleLabel}>I am a:</Text>
-                        <View style={styles.roleButtons}>
-                            <TouchableOpacity
-                                style={[styles.roleButton, role === 'USER' && styles.roleButtonActive]}
-                                onPress={() => setRole('USER')}
-                            >
-                                <Text style={[styles.roleButtonText, role === 'USER' && styles.roleButtonTextActive]}>
-                                    Customer
-                                </Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                style={[styles.roleButton, role === 'OWNER' && styles.roleButtonActive]}
-                                onPress={() => setRole('OWNER')}
-                            >
-                                <Text style={[styles.roleButtonText, role === 'OWNER' && styles.roleButtonTextActive]}>
-                                    Restaurant Owner
-                                </Text>
+                        <View style={styles.inputContainer}>
+                            <Ionicons name="lock-closed-outline" size={20} color="#666" style={styles.inputIcon} />
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Password"
+                                placeholderTextColor="#999"
+                                value={password}
+                                onChangeText={setPassword}
+                                secureTextEntry={!showPassword}
+                            />
+                            <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                                <Ionicons
+                                    name={showPassword ? 'eye-outline' : 'eye-off-outline'}
+                                    size={20}
+                                    color="#666"
+                                />
                             </TouchableOpacity>
                         </View>
-                    </View>
 
-                    <TouchableOpacity
-                        style={[styles.button, loading && styles.buttonDisabled]}
-                        onPress={handleRegister}
-                        disabled={loading}
-                    >
-                        {loading ? (
-                            <ActivityIndicator color="#fff" />
-                        ) : (
-                            <Text style={styles.buttonText}>Register</Text>
-                        )}
-                    </TouchableOpacity>
+                        <View style={styles.inputContainer}>
+                            <Ionicons name="shield-checkmark-outline" size={20} color="#666" style={styles.inputIcon} />
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Confirm Password"
+                                placeholderTextColor="#999"
+                                value={confirmPassword}
+                                onChangeText={setConfirmPassword}
+                                secureTextEntry={!showConfirmPassword}
+                            />
+                            <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
+                                <Ionicons
+                                    name={showConfirmPassword ? 'eye-outline' : 'eye-off-outline'}
+                                    size={20}
+                                    color="#666"
+                                />
+                            </TouchableOpacity>
+                        </View>
 
-                    <TouchableOpacity
-                        style={styles.linkButton}
-                        onPress={() => navigation.navigate('Login')}
-                    >
-                        <Text style={styles.linkText}>
-                            Already have an account? <Text style={styles.linkTextBold}>Login</Text>
-                        </Text>
-                    </TouchableOpacity>
-                </View>
-            </ScrollView>
-        </KeyboardAvoidingView>
+                        <View style={styles.roleContainer}>
+                            <Text style={styles.roleLabel}>I want to:</Text>
+                            <View style={styles.roleButtons}>
+                                <TouchableOpacity
+                                    style={[styles.roleButton, role === 'USER' && styles.roleButtonActive]}
+                                    onPress={() => setRole('USER')}
+                                >
+                                    <View style={styles.roleIconContainer}>
+                                        <MaterialCommunityIcons
+                                            name="food-outline"
+                                            size={24}
+                                            color={role === 'USER' ? '#FF6B35' : '#666'}
+                                        />
+                                    </View>
+                                    <Text style={[styles.roleButtonText, role === 'USER' && styles.roleButtonTextActive]}>
+                                        Order Food
+                                    </Text>
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                    style={[styles.roleButton, role === 'OWNER' && styles.roleButtonActive]}
+                                    onPress={() => setRole('OWNER')}
+                                >
+                                    <View style={styles.roleIconContainer}>
+                                        <MaterialCommunityIcons
+                                            name="store-outline"
+                                            size={24}
+                                            color={role === 'OWNER' ? '#FF6B35' : '#666'}
+                                        />
+                                    </View>
+                                    <Text style={[styles.roleButtonText, role === 'OWNER' && styles.roleButtonTextActive]}>
+                                        Sell Food
+                                    </Text>
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+
+                        <TouchableOpacity
+                            style={styles.registerButton}
+                            onPress={handleRegister}
+                            disabled={loading}
+                            activeOpacity={0.8}
+                        >
+                            <LinearGradient
+                                colors={['#FF6B35', '#FF8C61']}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 0 }}
+                                style={styles.registerGradient}
+                            >
+                                {loading ? (
+                                    <ActivityIndicator color="#fff" />
+                                ) : (
+                                    <Text style={styles.registerButtonText}>Create Account</Text>
+                                )}
+                            </LinearGradient>
+                        </TouchableOpacity>
+
+                        <View style={styles.loginContainer}>
+                            <Text style={styles.loginText}>Already have an account? </Text>
+                            <TouchableOpacity onPress={() => navigation.navigate('Login')}>
+                                <Text style={styles.loginLink}>Sign In</Text>
+                            </TouchableOpacity>
+                        </View>
+                    </Animatable.View>
+                </ScrollView>
+            </KeyboardAvoidingView>
+        </LinearGradient>
     );
 }
 
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#f5f5f5',
+    },
+    keyboardView: {
+        flex: 1,
     },
     scrollContent: {
         flexGrow: 1,
-    },
-    content: {
-        flex: 1,
         justifyContent: 'center',
         padding: 20,
     },
-    title: {
-        fontSize: 32,
+    logoContainer: {
+        alignItems: 'center',
+        marginBottom: 30,
+        marginTop: 20,
+    },
+    logoCircle: {
+        width: 100,
+        height: 100,
+        borderRadius: 50,
+        backgroundColor: '#fff',
+        justifyContent: 'center',
+        alignItems: 'center',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.3,
+        shadowRadius: 16,
+        elevation: 12,
+    },
+    appName: {
+        fontSize: 36,
         fontWeight: 'bold',
-        color: '#333',
-        marginBottom: 8,
+        color: '#fff',
+        marginTop: 16,
+    },
+    tagline: {
+        fontSize: 16,
+        color: '#fff',
+        opacity: 0.9,
+        marginTop: 4,
+    },
+    formContainer: {
+        backgroundColor: '#fff',
+        borderRadius: 30,
+        padding: 24,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.2,
+        shadowRadius: 16,
+        elevation: 12,
+    },
+    headerTitle: {
+        fontSize: 24,
+        fontWeight: 'bold',
+        color: '#1a1a1a',
+        marginBottom: 20,
         textAlign: 'center',
     },
-    subtitle: {
-        fontSize: 16,
-        color: '#666',
-        marginBottom: 30,
-        textAlign: 'center',
+    inputContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#f8f9fa',
+        borderRadius: 15,
+        paddingHorizontal: 15,
+        marginBottom: 16,
+        borderWidth: 1,
+        borderColor: '#e0e0e0',
+    },
+    inputIcon: {
+        marginRight: 10,
     },
     input: {
-        backgroundColor: '#fff',
-        borderRadius: 8,
-        padding: 15,
-        marginBottom: 15,
+        flex: 1,
+        paddingVertical: 15,
         fontSize: 16,
-        borderWidth: 1,
-        borderColor: '#ddd',
+        color: '#333',
     },
     roleContainer: {
-        marginBottom: 20,
+        marginTop: 8,
+        marginBottom: 24,
     },
     roleLabel: {
         fontSize: 16,
+        fontWeight: '600',
         color: '#333',
-        marginBottom: 10,
-        fontWeight: '500',
+        marginBottom: 12,
     },
     roleButtons: {
         flexDirection: 'row',
-        gap: 10,
+        gap: 12,
     },
     roleButton: {
         flex: 1,
-        padding: 12,
-        borderRadius: 8,
-        borderWidth: 2,
-        borderColor: '#ddd',
-        backgroundColor: '#fff',
+        padding: 16,
+        borderRadius: 16,
+        borderWidth: 1.5,
+        borderColor: '#eee',
+        backgroundColor: '#f8f9fa',
         alignItems: 'center',
+        justifyContent: 'center',
     },
     roleButtonActive: {
         borderColor: '#FF6B35',
         backgroundColor: '#FFF5F2',
     },
+    roleIconContainer: {
+        marginBottom: 8,
+    },
     roleButtonText: {
         color: '#666',
         fontSize: 14,
-        fontWeight: '500',
+        fontWeight: '600',
     },
     roleButtonTextActive: {
         color: '#FF6B35',
     },
-    button: {
-        backgroundColor: '#FF6B35',
-        borderRadius: 8,
-        padding: 15,
+    registerButton: {
+        borderRadius: 15,
+        overflow: 'hidden',
+        shadowColor: '#FF6B35',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.4,
+        shadowRadius: 12,
+        elevation: 8,
+    },
+    registerGradient: {
+        paddingVertical: 16,
         alignItems: 'center',
-        marginTop: 10,
     },
-    buttonDisabled: {
-        opacity: 0.6,
-    },
-    buttonText: {
+    registerButtonText: {
         color: '#fff',
-        fontSize: 16,
-        fontWeight: '600',
+        fontSize: 18,
+        fontWeight: 'bold',
     },
-    linkButton: {
+    loginContainer: {
+        flexDirection: 'row',
+        justifyContent: 'center',
         marginTop: 20,
-        alignItems: 'center',
     },
-    linkText: {
+    loginText: {
         color: '#666',
-        fontSize: 14,
+        fontSize: 15,
     },
-    linkTextBold: {
+    loginLink: {
         color: '#FF6B35',
-        fontWeight: '600',
+        fontSize: 15,
+        fontWeight: 'bold',
     },
 });

@@ -8,14 +8,13 @@ import {
     ActivityIndicator,
     TouchableOpacity,
     Alert,
-    Linking,
 } from 'react-native';
-// import { WebView } from 'react-native-webview'; // Disabled due to Expo Go issues
 import { useCart } from '../contexts/CartContext';
 import { orderService } from '../services/orderService';
 import * as Animatable from 'react-native-animatable';
 import { LinearGradient } from 'expo-linear-gradient';
 import ScaleButton from '../components/ScaleButton';
+import PaymentWebView from '../components/PaymentWebView';
 
 export default function CheckoutScreen({ navigation }: any) {
     const { items, getTotal, clearCart } = useCart();
@@ -24,7 +23,8 @@ export default function CheckoutScreen({ navigation }: any) {
     const [loading, setLoading] = useState(false);
     const [showPaymentModal, setShowPaymentModal] = useState(false);
     const [paymentUrl, setPaymentUrl] = useState('');
-    const [currentOrder, setCurrentOrder] = useState<any>(null);
+    const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
+    const [currentTicketCode, setCurrentTicketCode] = useState<string>('');
 
     const handlePlaceOrder = async () => {
         if (paymentMethod === 'MOMO' && !phoneNumber) {
@@ -43,35 +43,28 @@ export default function CheckoutScreen({ navigation }: any) {
                 options: item.selectedOptions,
             }));
 
+            console.log('Sending order request:', { restaurantId, items: orderItems, paymentMethod });
             const result = await orderService.create(
                 restaurantId,
                 orderItems,
                 paymentMethod,
                 phoneNumber || undefined
             );
+            console.log('Order created result:', result);
 
-            clearCart();
+            // Store order info for later use  
+            setCurrentOrderId(result.order.id);
+            setCurrentTicketCode(result.order.ticketCode || 'UNKNOWN');
 
             if (result.paymentUrl) {
-                // FALLBACK: Open External Browser
-                const supported = await Linking.canOpenURL(result.paymentUrl);
-                if (supported) {
-                    await Linking.openURL(result.paymentUrl);
-                }
-
-                Alert.alert(
-                    'Complete Payment',
-                    'A browser window has opened for payment.\n\nTap "Verify Payment" after you complete the transaction.',
-                    [
-                        { text: 'Cancel', style: 'cancel' },
-                        {
-                            text: 'Verify Payment',
-                            onPress: () => verifyOrder(result.order.id)
-                        }
-                    ],
-                    { cancelable: false }
-                );
+                console.log('Opening payment modal with URL:', result.paymentUrl);
+                // Show in-app WebView instead of external browser
+                setPaymentUrl(result.paymentUrl);
+                setShowPaymentModal(true);
             } else {
+                console.log('No payment URL returned');
+                // Cash order - clear cart and show success
+                clearCart();
                 Alert.alert(
                     'Order Placed! 🎉',
                     `Your ticket number is: ${result.order.ticketCode}\n\nPlease wait for your number to be called!`,
@@ -90,23 +83,48 @@ export default function CheckoutScreen({ navigation }: any) {
         }
     };
 
-    const verifyOrder = async (orderId: string) => {
-        if (!orderId) return;
+    const handlePaymentSuccess = async () => {
+        setShowPaymentModal(false);
         setLoading(true);
+
         try {
-            const verify = await orderService.verifyPayment(orderId);
-            if (verify.success) {
-                Alert.alert('Payment Successful! 🎉', `Order #${verify.order.ticketCode} is confirmed!`, [
-                    { text: 'View Ticket', onPress: () => navigation.navigate('Home', { screen: 'Orders' }) }
-                ]);
-            } else {
-                Alert.alert('Payment Failed', 'Transaction could not be verified.');
+            // Verify payment with backend
+            if (currentOrderId) {
+                const verify = await orderService.verifyPayment(currentOrderId);
+                if (verify.success) {
+                    clearCart();
+                    Alert.alert(
+                        'Payment Successful! 🎉',
+                        `Order #${currentTicketCode} is confirmed!\n\nPlease wait for your number to be called.`,
+                        [{ text: 'View Ticket', onPress: () => navigation.navigate('Home', { screen: 'Orders' }) }]
+                    );
+                } else {
+                    Alert.alert('Payment Issue', 'Please contact support if money was deducted.');
+                }
             }
         } catch (error) {
-            Alert.alert('Error', 'Verification failed');
+            // Even if verification fails, payment might have gone through
+            clearCart();
+            Alert.alert(
+                'Order Received',
+                'Your payment is being processed. Check your orders for updates.',
+                [{ text: 'OK', onPress: () => navigation.navigate('Home', { screen: 'Orders' }) }]
+            );
         } finally {
             setLoading(false);
         }
+    };
+
+    const handlePaymentClose = () => {
+        setShowPaymentModal(false);
+        Alert.alert(
+            'Payment Cancelled',
+            'Your order was not completed. Would you like to try again?',
+            [
+                { text: 'Cancel Order', style: 'destructive' },
+                { text: 'Try Again', onPress: () => setShowPaymentModal(true) }
+            ]
+        );
     };
 
     return (
@@ -237,6 +255,14 @@ export default function CheckoutScreen({ navigation }: any) {
                     </LinearGradient>
                 </ScaleButton>
             </Animatable.View>
+
+            <PaymentWebView
+                visible={showPaymentModal}
+                paymentUrl={paymentUrl}
+                onClose={handlePaymentClose}
+                onSuccess={handlePaymentSuccess}
+                onError={handlePaymentClose}
+            />
         </ScrollView>
     );
 }

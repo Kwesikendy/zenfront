@@ -37,7 +37,7 @@ export default function CartScreen({ navigation }: any) {
         <View style={styles.cartItem}>
             {item.menuItem.imageUrl && (
                 <Image
-                    source={{ uri: `${API_URL}/${item.menuItem.imageUrl}` }}
+                    source={{ uri: item.menuItem.imageUrl.startsWith('http') ? item.menuItem.imageUrl : `${API_URL}/${item.menuItem.imageUrl}` }}
                     style={styles.itemImage}
                 />
             )}

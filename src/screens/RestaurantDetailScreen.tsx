@@ -10,13 +10,16 @@ import {
     Alert,
     Animated,
     Dimensions,
+    Switch,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Animatable from 'react-native-animatable';
-import { menuService } from '../services/restaurantService';
+import { menuService, restaurantService } from '../services/restaurantService';
+import { adminService } from '../services/adminService';
 import { useCart } from '../contexts/CartContext';
-import { Menu, MenuItem } from '../types';
+import { useAuth } from '../contexts/AuthContext';
+import { Menu, MenuItem, Restaurant } from '../types';
 import { API_URL } from '../services/config';
 import OptionsModal from '../components/OptionsModal';
 import ScaleButton from '../components/ScaleButton';
@@ -32,20 +35,37 @@ export default function RestaurantDetailScreen({ route, navigation }: any) {
     const [successVisible, setSuccessVisible] = useState(false);
     const [successMessage, setSuccessMessage] = useState('');
     const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
+    const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
+    const { user } = useAuth();
     const { addItem, getItemCount } = useCart();
 
     useEffect(() => {
-        loadMenus();
+        loadData();
     }, []);
 
-    const loadMenus = async () => {
+    const loadData = async () => {
         try {
-            const data = await menuService.getByRestaurant(restaurantId);
-            setMenus(data);
+            const [menusData, restaurantData] = await Promise.all([
+                menuService.getByRestaurant(restaurantId),
+                restaurantService.getById(restaurantId)
+            ]);
+            setMenus(menusData);
+            setRestaurant(restaurantData);
         } catch (error) {
-            console.error('Failed to load menus:', error);
+            console.error('Failed to load data:', error);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleToggleVisibility = async (value: boolean) => {
+        if (!restaurant) return;
+        try {
+            await adminService.toggleRestaurantVisibility(restaurant.id, value);
+            setRestaurant(prev => prev ? { ...prev, isVisible: value } : null);
+            Alert.alert('Success', `Restaurant is now ${value ? 'Visible' : 'Hidden'}`);
+        } catch (error) {
+            Alert.alert('Error', 'Failed to update visibility');
         }
     };
 
@@ -54,6 +74,7 @@ export default function RestaurantDetailScreen({ route, navigation }: any) {
         setSuccessVisible(true);
     };
 
+    // ... existing handleAddToCart ...
     const handleAddToCart = (item: MenuItem) => {
         if (item.qty === 0) {
             Alert.alert('Out of Stock', 'This item is currently unavailable');
@@ -77,6 +98,7 @@ export default function RestaurantDetailScreen({ route, navigation }: any) {
     };
 
     const renderMenuItem = (item: MenuItem, index: number) => (
+        // ... existing renderMenuItem ... 
         <Animatable.View
             key={item.id}
             animation="fadeInUp"
@@ -91,7 +113,11 @@ export default function RestaurantDetailScreen({ route, navigation }: any) {
                 <View style={styles.itemImageContainer}>
                     {item.imageUrl ? (
                         <Image
-                            source={{ uri: `${API_URL}/${item.imageUrl}` }}
+                            source={{
+                                uri: item.imageUrl.startsWith('http')
+                                    ? item.imageUrl
+                                    : `${API_URL}/${item.imageUrl}`
+                            }}
                             style={styles.itemImage}
                         />
                     ) : (
@@ -154,7 +180,7 @@ export default function RestaurantDetailScreen({ route, navigation }: any) {
                     <Ionicons name="add" size={24} color="#fff" />
                 </ScaleButton>
             </ScaleButton>
-        </Animatable.View>
+        </Animatable.View >
     );
 
     if (loading) {
@@ -174,9 +200,34 @@ export default function RestaurantDetailScreen({ route, navigation }: any) {
                     style={styles.headerGradient}
                 >
                     <Animatable.View animation="fadeInDown" duration={800}>
-                        <MaterialCommunityIcons name="silverware-fork-knife" size={48} color="#fff" />
-                        <Text style={styles.headerTitle}>Our Menu</Text>
-                        <Text style={styles.headerSubtitle}>Delicious food awaits you</Text>
+                        {/* Admin Controls */}
+                        {user?.role === 'ADMIN' && restaurant && (
+                            <View style={styles.adminControls}>
+                                <View style={styles.adminBadge}>
+                                    <MaterialCommunityIcons name="shield-account" size={16} color="#FFF" />
+                                    <Text style={styles.adminText}>ADMIN MODE</Text>
+                                </View>
+                                <View style={styles.toggleContainer}>
+                                    <Text style={styles.toggleLabel}>{restaurant.isVisible ? 'Visible' : 'Hidden'}</Text>
+                                    <Switch
+                                        value={restaurant.isVisible}
+                                        onValueChange={handleToggleVisibility}
+                                        trackColor={{ false: "#767577", true: "#4CAF50" }}
+                                        thumbColor="#f4f3f4"
+                                    />
+                                </View>
+                            </View>
+                        )}
+
+                        <MaterialCommunityIcons name="store" size={48} color="#fff" />
+                        <Text style={styles.headerTitle}>{restaurant?.name || 'Loading...'}</Text>
+                        <Text style={styles.headerSubtitle}>{restaurant?.address || 'Start your order'}</Text>
+                        {restaurant?.phone && (
+                            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
+                                <Ionicons name="call" size={14} color="#FFF" style={{ marginRight: 4 }} />
+                                <Text style={{ color: '#FFF', opacity: 0.9 }}>{restaurant.phone}</Text>
+                            </View>
+                        )}
                     </Animatable.View>
                 </LinearGradient>
 
@@ -450,5 +501,41 @@ const styles = StyleSheet.create({
         fontSize: 16,
         color: '#999',
         marginTop: 16,
+    },
+    adminControls: {
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        padding: 12,
+        borderRadius: 12,
+        marginBottom: 16,
+        width: '100%',
+    },
+    adminBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#D32F2F',
+        alignSelf: 'flex-start',
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: 4,
+        marginBottom: 8,
+    },
+    adminText: {
+        color: '#FFF',
+        fontSize: 10,
+        fontWeight: 'bold',
+        marginLeft: 4,
+    },
+    toggleContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        backgroundColor: 'rgba(255,255,255,0.1)',
+        padding: 8,
+        borderRadius: 8,
+    },
+    toggleLabel: {
+        color: '#FFF',
+        fontSize: 14,
+        fontWeight: '600',
     },
 });
