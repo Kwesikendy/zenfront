@@ -15,10 +15,13 @@ import * as Animatable from 'react-native-animatable';
 import { LinearGradient } from 'expo-linear-gradient';
 import ScaleButton from '../components/ScaleButton';
 import PaymentWebView from '../components/PaymentWebView';
+import LocationPickerModal from '../components/LocationPickerModal';
+import { Ionicons } from '@expo/vector-icons';
 
 export default function CheckoutScreen({ navigation }: any) {
     const { items, getTotal, clearCart } = useCart();
     const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'MOMO' | 'CARD'>('CASH');
+    const [deliveryType, setDeliveryType] = useState<'PICKUP' | 'DELIVERY'>('PICKUP');
     const [phoneNumber, setPhoneNumber] = useState('');
     const [loading, setLoading] = useState(false);
     const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -26,9 +29,51 @@ export default function CheckoutScreen({ navigation }: any) {
     const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
     const [currentTicketCode, setCurrentTicketCode] = useState<string>('');
 
+    // Location State
+    const [showLocationModal, setShowLocationModal] = useState(false);
+    const [deliveryLocation, setDeliveryLocation] = useState<{ address: string; lat: number; lng: number } | null>(null);
+    const [distance, setDistance] = useState(0);
+
+    // Hardcoded Restaurant Location (e.g., Accra Mall) - In real app, get from items[0].restaurant
+    const RESTAURANT_COORDS = { lat: 5.6227, lng: -0.1735 };
+
+    const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+        const R = 6371; // Radius of the earth in km
+        const dLat = deg2rad(lat2 - lat1);
+        const dLon = deg2rad(lon2 - lon1);
+        const a =
+            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        const d = R * c; // Distance in km
+        return d;
+    };
+
+    const deg2rad = (deg: number) => deg * (Math.PI / 180);
+
+    const getDeliveryFee = () => {
+        if (deliveryType === 'PICKUP') return 0;
+        if (!distance) return 0;
+        const baseFee = 10;
+        const perKm = 2;
+        return baseFee + (distance * perKm);
+    };
+
+    const handleSelectLocation = (loc: { address: string; lat: number; lng: number }) => {
+        setDeliveryLocation(loc);
+        const dist = calculateDistance(RESTAURANT_COORDS.lat, RESTAURANT_COORDS.lng, loc.lat, loc.lng);
+        setDistance(dist);
+    };
+
     const handlePlaceOrder = async () => {
         if (paymentMethod === 'MOMO' && !phoneNumber) {
             Alert.alert('Error', 'Please enter your phone number for Mobile Money payment');
+            return;
+        }
+
+        if (deliveryType === 'DELIVERY' && !deliveryLocation) {
+            Alert.alert('Error', 'Please select a delivery location');
             return;
         }
 
@@ -43,12 +88,16 @@ export default function CheckoutScreen({ navigation }: any) {
                 options: item.selectedOptions,
             }));
 
+            // Add delivery fee to total logic if backend supported it, for now client calculation visual only
+            // Ideally backend recalculates total.
+
             console.log('Sending order request:', { restaurantId, items: orderItems, paymentMethod });
             const result = await orderService.create(
                 restaurantId,
                 orderItems,
                 paymentMethod,
-                phoneNumber || undefined
+                phoneNumber || undefined,
+                deliveryType === 'DELIVERY' ? deliveryLocation! : undefined
             );
             console.log('Order created result:', result);
 
@@ -137,6 +186,53 @@ export default function CheckoutScreen({ navigation }: any) {
             </LinearGradient>
 
             <Animatable.View animation="fadeInUp" duration={600} style={styles.content}>
+
+                {/* Delivery Toggle Section */}
+                <View style={styles.section}>
+                    <Text style={styles.sectionTitle}>Order Type</Text>
+                    <View style={styles.toggleContainer}>
+                        <TouchableOpacity
+                            style={[styles.toggleButton, deliveryType === 'PICKUP' && styles.toggleActive]}
+                            onPress={() => setDeliveryType('PICKUP')}
+                        >
+                            <Text style={[styles.toggleText, deliveryType === 'PICKUP' && styles.toggleTextActive]}>Pickup</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            style={[styles.toggleButton, deliveryType === 'DELIVERY' && styles.toggleActive]}
+                            onPress={() => setDeliveryType('DELIVERY')}
+                        >
+                            <Text style={[styles.toggleText, deliveryType === 'DELIVERY' && styles.toggleTextActive]}>Delivery</Text>
+                        </TouchableOpacity>
+                    </View>
+
+                    {deliveryType === 'DELIVERY' && (
+                        <View style={styles.locationContainer}>
+                            <TouchableOpacity style={styles.locationButton} onPress={() => setShowLocationModal(true)}>
+                                <LinearGradient
+                                    colors={['#FFF3E0', '#FFE0B2']}
+                                    style={styles.locationGradient}
+                                >
+                                    <Ionicons name="map" size={24} color="#FF6B35" />
+                                    <View style={styles.locationTextContainer}>
+                                        <Text style={styles.locationTitle}>Delivery Location</Text>
+                                        <Text style={styles.locationValue} numberOfLines={1}>
+                                            {deliveryLocation ? deliveryLocation.address : 'Select on Map'}
+                                        </Text>
+                                    </View>
+                                    <Ionicons name="chevron-forward" size={20} color="#FF6B35" />
+                                </LinearGradient>
+                            </TouchableOpacity>
+
+                            {deliveryLocation && (
+                                <View style={styles.deliveryDetails}>
+                                    <Text style={styles.deliveryDetailText}>Distance: {distance.toFixed(1)} km</Text>
+                                    <Text style={styles.deliveryDetailText}>Est. Fee: GH₵{getDeliveryFee().toFixed(2)}</Text>
+                                </View>
+                            )}
+                        </View>
+                    )}
+                </View>
+
                 <View style={styles.section}>
                     <Text style={styles.sectionTitle}>Order Summary</Text>
                     {items.map((item) => (
@@ -156,9 +252,17 @@ export default function CheckoutScreen({ navigation }: any) {
                             </Text>
                         </View>
                     ))}
+
+                    {deliveryType === 'DELIVERY' && distance > 0 && (
+                        <View style={styles.feeRow}>
+                            <Text style={styles.feeLabel}>Delivery Fee</Text>
+                            <Text style={styles.feeAmount}>GH₵{getDeliveryFee().toFixed(2)}</Text>
+                        </View>
+                    )}
+
                     <View style={styles.totalRow}>
                         <Text style={styles.totalLabel}>Total To Pay</Text>
-                        <Text style={styles.totalAmount}>GH₵{getTotal().toFixed(2)}</Text>
+                        <Text style={styles.totalAmount}>GH₵{(getTotal() + getDeliveryFee()).toFixed(2)}</Text>
                     </View>
                 </View>
 
@@ -263,6 +367,12 @@ export default function CheckoutScreen({ navigation }: any) {
                 onSuccess={handlePaymentSuccess}
                 onError={handlePaymentClose}
             />
+
+            <LocationPickerModal
+                visible={showLocationModal}
+                onClose={() => setShowLocationModal(false)}
+                onSelectLocation={handleSelectLocation}
+            />
         </ScrollView>
     );
 }
@@ -304,13 +414,30 @@ const styles = StyleSheet.create({
         fontSize: 18,
         fontWeight: 'bold',
         color: '#1a1a1a',
-        marginBottom: 4,
+        marginBottom: 12,
     },
     sectionSubtitle: {
         fontSize: 14,
         color: '#999',
         marginBottom: 16,
     },
+    // Toggle Styles
+    toggleContainer: { flexDirection: 'row', backgroundColor: '#f0f0f0', borderRadius: 12, padding: 4, marginBottom: 16 },
+    toggleButton: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 10 },
+    toggleActive: { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 2, elevation: 2 },
+    toggleText: { color: '#666', fontWeight: '600' },
+    toggleTextActive: { color: '#FF6B35' },
+
+    // Location Styles
+    locationContainer: { marginTop: 8 },
+    locationButton: { marginBottom: 12 },
+    locationGradient: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 12 },
+    locationTextContainer: { flex: 1, marginLeft: 12 },
+    locationTitle: { fontSize: 12, color: '#FF9800', fontWeight: 'bold' },
+    locationValue: { fontSize: 15, color: '#333', fontWeight: '600' },
+    deliveryDetails: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4 },
+    deliveryDetailText: { fontSize: 13, color: '#666' },
+
     orderItem: {
         flexDirection: 'row',
         justifyContent: 'space-between',
@@ -333,11 +460,18 @@ const styles = StyleSheet.create({
         fontWeight: '600',
         color: '#333',
     },
+    // Fee Styles
+    feeRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 12, paddingBottom: 4 },
+    feeLabel: { fontSize: 15, color: '#666' },
+    feeAmount: { fontSize: 15, color: '#333', fontWeight: 'bold' },
+
     totalRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         paddingTop: 16,
         marginTop: 4,
+        borderTopWidth: 1,
+        borderTopColor: '#f0f0f0'
     },
     totalLabel: {
         fontSize: 18,
@@ -417,27 +551,6 @@ const styles = StyleSheet.create({
     placeOrderButtonText: {
         color: '#fff',
         fontSize: 18,
-        fontWeight: 'bold',
-    },
-    modalHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        padding: 16,
-        borderBottomWidth: 1,
-        borderBottomColor: '#eee',
-    },
-    modalTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: '#333',
-    },
-    closeButton: {
-        padding: 8,
-    },
-    closeButtonText: {
-        color: '#FF6B35',
-        fontSize: 16,
         fontWeight: 'bold',
     },
 });

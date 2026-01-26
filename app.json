@@ -31,10 +31,18 @@
       "package": "com.zenran.mobile",
       "permissions": [
         "INTERNET",
-        "ACCESS_NETWORK_STATE"
+        "ACCESS_NETWORK_STATE",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
       ]
     },
     "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow Zenran to use your location to find nearby restaurants and for delivery."
+        }
+      ],
       "expo-font"
     ],
     "web": {

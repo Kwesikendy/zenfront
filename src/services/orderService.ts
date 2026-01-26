@@ -7,7 +7,8 @@ export const orderService = {
         restaurantId: string,
         items: OrderItem[],
         paymentMethod: 'CASH' | 'MOMO' | 'CARD',
-        phoneNumber?: string
+        phoneNumber?: string,
+        deliveryLocation?: { address: string; lat: number; lng: number }
     ) => {
         const response = await api.post<{ order: Order; paymentUrl?: string }>(
             ENDPOINTS.ORDERS,
@@ -16,6 +17,7 @@ export const orderService = {
                 items,
                 paymentMethod,
                 phoneNumber,
+                deliveryLocation
             }
         );
         return response.data;
