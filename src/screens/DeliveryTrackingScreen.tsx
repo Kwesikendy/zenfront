@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
     View, Text, StyleSheet, ActivityIndicator, TouchableOpacity,
-    Alert, ScrollView, RefreshControl, Platform, Dimensions,
+    Alert, ScrollView, RefreshControl, Platform, Dimensions, Share,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { deliveryService } from '../services/deliveryService';
 import socketService from '../services/socketService';
 import { Delivery, DeliveryStatus } from '../types';
+import { API_URL } from '../services/config';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -104,6 +105,20 @@ export default function DeliveryTrackingScreen({ route, navigation }: any) {
         }
     };
 
+    const handleShareTracking = async () => {
+        if (!delivery?.trackingCode) return;
+        const liveUrl = `${API_URL}/deliveries/track/${delivery.trackingCode}/live`;
+        try {
+            await Share.share({
+                title: 'Track your Zenran delivery',
+                message: `Track this delivery live: ${liveUrl}`,
+                url: liveUrl,
+            });
+        } catch {
+            Alert.alert('Error', 'Could not open share options');
+        }
+    };
+
     if (loading) {
         return (
             <View style={styles.centered}>
@@ -132,10 +147,14 @@ export default function DeliveryTrackingScreen({ route, navigation }: any) {
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchDelivery(); }} />}
         >
             {/* Status Header */}
-            <View style={[styles.statusHeader, { backgroundColor: config.color + '15' }]}>
+            <View style={[styles.statusHeader, { backgroundColor: config.color + '15' }]}> 
                 <Ionicons name={config.icon as any} size={48} color={config.color} />
                 <Text style={[styles.statusLabel, { color: config.color }]}>{config.label}</Text>
                 <Text style={styles.trackingCode}>Tracking: {delivery.trackingCode}</Text>
+                <TouchableOpacity style={styles.shareBtn} onPress={handleShareTracking}>
+                    <Ionicons name="share-social" size={16} color="#fff" />
+                    <Text style={styles.shareBtnText}>Share Tracking Link</Text>
+                </TouchableOpacity>
             </View>
 
             {/* Courier Info */}
@@ -325,8 +344,22 @@ const styles = StyleSheet.create({
     centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
     errorText: { fontSize: 16, color: '#666' },
     statusHeader: {
-        alignItems: 'center', padding: 24, borderRadius: 16, marginBottom: 16,
+        borderRadius: 16,
+        alignItems: 'center',
+        paddingVertical: 20,
+        marginBottom: 14,
     },
+    shareBtn: {
+        marginTop: 10,
+        backgroundColor: '#FF6B35',
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        borderRadius: 20,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
+    shareBtnText: { color: '#fff', fontSize: 12, fontWeight: '700' },
     statusLabel: { fontSize: 20, fontWeight: '700', marginTop: 8 },
     trackingCode: { fontSize: 14, color: '#666', marginTop: 4, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
     card: {
