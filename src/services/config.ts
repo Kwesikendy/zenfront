@@ -1,8 +1,8 @@
-// Cloud backend (uncomment when done testing locally)
-// export const API_URL = 'https://zen-ful3.onrender.com';
+// Cloud backend
+export const API_URL = 'https://zen-ful3.onrender.com';
 
-// Local development backend
-export const API_URL = 'http://10.152.243.36:3000';
+// Local development backend (uncomment for local testing)
+// export const API_URL = 'http://10.152.243.36:3000';
 
 export const ENDPOINTS = {
     // Auth

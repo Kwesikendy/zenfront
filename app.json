@@ -33,7 +33,9 @@
         "INTERNET",
         "ACCESS_NETWORK_STATE",
         "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION"
+        "ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
       ]
     },
     "plugins": [
@@ -48,16 +50,13 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "extra": {
-      "eas": {
-        "projectId": "b42976ac-2d61-4ece-993e-03ca2ff353f0"
-      }
-    },
     "runtimeVersion": {
       "policy": "appVersion"
     },
-    "updates": {
-      "url": "https://u.expo.dev/b42976ac-2d61-4ece-993e-03ca2ff353f0"
+    "extra": {
+      "eas": {
+        "projectId": "912ef68f-dadd-449b-a2cd-0d253dd9bf62"
+      }
     }
   }
 }
