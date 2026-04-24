@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     View,
     Text,
@@ -33,9 +33,36 @@ export default function CheckoutScreen({ navigation }: any) {
     const [showLocationModal, setShowLocationModal] = useState(false);
     const [deliveryLocation, setDeliveryLocation] = useState<{ address: string; lat: number; lng: number } | null>(null);
     const [distance, setDistance] = useState(0);
+    const [restaurantData, setRestaurantData] = useState<{ name: string; latitude: number; longitude: number } | null>(null);
 
-    // Hardcoded Restaurant Location (e.g., Accra Mall) - In real app, get from items[0].restaurant
-    const RESTAURANT_COORDS = { lat: 5.6227, lng: -0.1735 };
+    // Fetch restaurant data when cart has items
+    useEffect(() => {
+        const fetchRestaurant = async () => {
+            if (items.length > 0) {
+                try {
+                    const { restaurantService } = await import('../services/restaurantService');
+                    const restaurant = await restaurantService.getById(items[0].restaurantId);
+                    setRestaurantData({
+                        name: restaurant.name,
+                        latitude: restaurant.latitude || 5.6037,
+                        longitude: restaurant.longitude || -0.1870
+                    });
+                } catch (error) {
+                    console.error('Failed to fetch restaurant:', error);
+                    // Use default coords if fetch fails
+                    setRestaurantData({ name: 'Restaurant', latitude: 5.6037, longitude: -0.1870 });
+                }
+            }
+        };
+        fetchRestaurant();
+    }, [items]);
+
+    // Get restaurant coordinates from cart items (all items from same restaurant)
+    const RESTAURANT_COORDS = {
+        lat: restaurantData?.latitude || 5.6037,
+        lng: restaurantData?.longitude || -0.1870
+    };
+    const restaurantName = restaurantData?.name || 'Restaurant';
 
     const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
         const R = 6371; // Radius of the earth in km
@@ -372,6 +399,9 @@ export default function CheckoutScreen({ navigation }: any) {
                 visible={showLocationModal}
                 onClose={() => setShowLocationModal(false)}
                 onSelectLocation={handleSelectLocation}
+                vendorLat={RESTAURANT_COORDS.lat}
+                vendorLng={RESTAURANT_COORDS.lng}
+                restaurantName={restaurantName}
             />
         </ScrollView>
     );

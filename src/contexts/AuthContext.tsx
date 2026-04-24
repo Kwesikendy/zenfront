@@ -2,12 +2,13 @@ import React, { createContext, useState, useContext, useEffect, ReactNode } from
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { User, AuthResponse } from '../types';
 import { authService } from '../services/authService';
+import { setLogoutCallback } from '../services/api';
 
 interface AuthContextType {
     user: User | null;
     loading: boolean;
     login: (email: string, password: string) => Promise<void>;
-    register: (email: string, password: string, name: string, role?: 'USER' | 'OWNER') => Promise<void>;
+    register: (email: string, password: string, name: string, role?: 'USER' | 'OWNER' | 'COURIER') => Promise<void>;
     logout: () => Promise<void>;
 }
 
@@ -20,6 +21,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     useEffect(() => {
         // Check for stored user on mount
         loadUser();
+        // Register logout callback for API interceptor
+        setLogoutCallback(() => setUser(null));
     }, []);
 
     const loadUser = async () => {
@@ -47,7 +50,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         await saveAuthData(data);
     };
 
-    const register = async (email: string, password: string, name: string, role: 'USER' | 'OWNER' = 'USER') => {
+    const register = async (email: string, password: string, name: string, role: 'USER' | 'OWNER' | 'COURIER' = 'USER') => {
         const data = await authService.register(email, password, name, role);
         await saveAuthData(data);
     };

@@ -9,6 +9,9 @@ const api = axios.create({
     },
 });
 
+let _logoutCallback: (() => void) | null = null;
+export const setLogoutCallback = (cb: () => void) => { _logoutCallback = cb; };
+
 // Request interceptor to add auth token
 api.interceptors.request.use(
     async (config) => {
@@ -28,12 +31,7 @@ api.interceptors.response.use(
         const originalRequest = error.config;
 
 
-        if (error.response?.status === 403) {
-            console.warn('⚠️ 403 Forbidden - Permission Denied');
-            // Do NOT auto-logout. Let the UI handle the permission error.
-        }
-
-        if (error.response?.status === 401 && !originalRequest._retry) {
+        if ((error.response?.status === 401 || error.response?.status === 403) && !originalRequest._retry) {
             originalRequest._retry = true;
 
             try {
@@ -50,8 +48,9 @@ api.interceptors.response.use(
                     return api(originalRequest);
                 }
             } catch (refreshError) {
-                // Refresh failed, clear tokens
+                // Refresh failed, clear tokens and logout
                 await AsyncStorage.multiRemove(['accessToken', 'refreshToken', 'user']);
+                if (_logoutCallback) _logoutCallback();
                 return Promise.reject(refreshError);
             }
         }

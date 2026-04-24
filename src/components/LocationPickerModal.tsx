@@ -39,9 +39,34 @@ const LEAFLET_HTML = `
         var map = L.map('map', { zoomControl: false }).setView([5.6037, -0.1870], 13);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
 
+        var vendorMarker = null;
+        var routeLine = null;
+
+        // Custom vendor icon (shop/store)
+        var vendorIcon = L.divIcon({
+            html: '<div style="background:#4CAF50;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);"><span style="font-size:20px;">🏪</span></div>',
+            className: '',
+            iconSize: [36, 36],
+            iconAnchor: [18, 18]
+        });
+
         map.on('moveend', function() {
             var center = map.getCenter();
             window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'location_update', lat: center.lat, lng: center.lng }));
+            
+            // Update route line if vendor exists
+            if (vendorMarker && routeLine) {
+                map.removeLayer(routeLine);
+            }
+            if (vendorMarker) {
+                var vendorPos = vendorMarker.getLatLng();
+                routeLine = L.polyline([vendorPos, center], { 
+                    color: '#FF6B35', 
+                    weight: 3, 
+                    opacity: 0.7,
+                    dashArray: '10, 10'
+                }).addTo(map);
+            }
         });
 
         // Handle incoming messages
@@ -53,6 +78,14 @@ const LEAFLET_HTML = `
                 var message = JSON.parse(data);
                 if (message.type === 'set_location') {
                     map.setView([message.lat, message.lng], 17);
+                } else if (message.type === 'set_vendor') {
+                    // Add vendor marker
+                    if (vendorMarker) map.removeLayer(vendorMarker);
+                    vendorMarker = L.marker([message.lat, message.lng], { icon: vendorIcon }).addTo(map);
+                    
+                    // Fit bounds to show both vendor and current center
+                    var bounds = L.latLngBounds([vendorMarker.getLatLng(), map.getCenter()]);
+                    map.fitBounds(bounds, { padding: [80, 80], maxZoom: 15 });
                 }
             } catch (e) {}
         }
@@ -65,14 +98,30 @@ interface LocationPickerProps {
     visible: boolean;
     onClose: () => void;
     onSelectLocation: (location: { address: string; lat: number; lng: number }) => void;
+    vendorLat?: number;
+    vendorLng?: number;
+    restaurantName?: string;
 }
 
-export default function LocationPickerModal({ visible, onClose, onSelectLocation }: LocationPickerProps) {
+export default function LocationPickerModal({ visible, onClose, onSelectLocation, vendorLat, vendorLng, restaurantName }: LocationPickerProps) {
     const webViewRef = useRef<WebView>(null);
     const [center, setCenter] = useState<{ lat: number; lng: number } | null>(null);
     const [address, setAddress] = useState('Selecting location...');
     const [loading, setLoading] = useState(true);
     const [confirming, setConfirming] = useState(false);
+    const [distance, setDistance] = useState<number | null>(null);
+
+    // Haversine distance calculation
+    const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+        const R = 6371; // Earth radius in km
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+    };
 
     // Initial user location
     useEffect(() => {
@@ -92,20 +141,32 @@ export default function LocationPickerModal({ visible, onClose, onSelectLocation
                     const message = JSON.stringify({ type: 'set_location', lat: latitude, lng: longitude });
                     webViewRef.current?.postMessage(message);
                     setCenter({ lat: latitude, lng: longitude });
+
+                    // Send vendor location if available
+                    if (vendorLat && vendorLng) {
+                        const vendorMessage = JSON.stringify({ type: 'set_vendor', lat: vendorLat, lng: vendorLng });
+                        webViewRef.current?.postMessage(vendorMessage);
+
+                        // Calculate initial distance
+                        const dist = calculateDistance(vendorLat, vendorLng, latitude, longitude);
+                        setDistance(dist);
+                    }
                 }, 1000); // Wait for WebView to load
             })();
         }
-    }, [visible]);
+    }, [visible, vendorLat, vendorLng]);
 
     // Reverse Geocode when center changes (debounced ideally, but here on confirm mostly)
     useEffect(() => {
         if (center) {
-            // We could reverse geocode here on every move, but it might be expensive/slow.
-            // Let's just show coords or "Pin Selected" until confirm is pressed?
-            // Or do a simple lightweight fetch.
+            // Update distance if vendor coords available
+            if (vendorLat && vendorLng) {
+                const dist = calculateDistance(vendorLat, vendorLng, center.lat, center.lng);
+                setDistance(dist);
+            }
             setAddress(`${center.lat.toFixed(4)}, ${center.lng.toFixed(4)}`);
         }
-    }, [center]);
+    }, [center, vendorLat, vendorLng]);
 
     const handleMessage = (event: any) => {
         try {
@@ -168,6 +229,15 @@ export default function LocationPickerModal({ visible, onClose, onSelectLocation
                 </View>
 
                 <View style={styles.footer}>
+                    {restaurantName && distance !== null && (
+                        <View style={styles.distanceBox}>
+                            <Ionicons name="navigate" size={18} color="#4CAF50" />
+                            <Text style={styles.distanceText}>
+                                {distance.toFixed(1)} km from {restaurantName}
+                            </Text>
+                        </View>
+                    )}
+
                     <View style={styles.addressBox}>
                         <Ionicons name="location" size={20} color="#FF6B35" />
                         <Text style={styles.addressText} numberOfLines={1}>{address}</Text>
@@ -196,6 +266,8 @@ const styles = StyleSheet.create({
     webview: { flex: 1 },
     loadingOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'white', justifyContent: 'center', alignItems: 'center' },
     footer: { padding: 20, borderTopWidth: 1, borderTopColor: '#eee', backgroundColor: '#fff' },
+    distanceBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#E8F5E9', padding: 12, borderRadius: 12, marginBottom: 12 },
+    distanceText: { marginLeft: 8, fontSize: 14, color: '#2E7D32', fontWeight: '600', flex: 1 },
     addressBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#f5f5f5', padding: 12, borderRadius: 12, marginBottom: 16 },
     addressText: { marginLeft: 8, fontSize: 14, color: '#333', flex: 1 },
     confirmButton: { borderRadius: 14, overflow: 'hidden' },

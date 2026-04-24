@@ -3,7 +3,7 @@ import { ENDPOINTS } from './config';
 import { AuthResponse } from '../types';
 
 export const authService = {
-    register: async (email: string, password: string, name: string, role: 'USER' | 'OWNER' = 'USER') => {
+    register: async (email: string, password: string, name: string, role: 'USER' | 'OWNER' | 'COURIER' = 'USER') => {
         const response = await api.post<AuthResponse>(ENDPOINTS.REGISTER, {
             email,
             password,

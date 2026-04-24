@@ -22,6 +22,10 @@ import ManageMenuScreen from '../screens/ManageMenuScreen';
 import MenuDetailScreen from '../screens/MenuDetailScreen';
 import AddMenuItemScreen from '../screens/AddMenuItemScreen';
 import AnalyticsScreen from '../screens/AnalyticsScreen';
+import SendPackageScreen from '../screens/SendPackageScreen';
+import DeliveryHistoryScreen from '../screens/DeliveryHistoryScreen';
+import DeliveryTrackingScreen from '../screens/DeliveryTrackingScreen';
+import LocationPickerScreen from '../screens/LocationPickerScreen';
 import AdminNavigator from './AdminNavigator';
 
 export const navigationRef = createNavigationContainerRef();
@@ -69,6 +73,15 @@ function CustomerTabs() {
                 options={{
                     tabBarIcon: ({ color, size }) => (
                         <Ionicons name="cart" size={size} color={color} />
+                    ),
+                }}
+            />
+            <Tab.Screen
+                name="Delivery"
+                component={DeliveryHistoryScreen}
+                options={{
+                    tabBarIcon: ({ color, size }) => (
+                        <Ionicons name="cube" size={size} color={color} />
                     ),
                 }}
             />
@@ -165,6 +178,9 @@ function MainStack() {
             <Stack.Screen name="MenuDetail" component={MenuDetailScreen} options={{ title: 'Menu Items' }} />
             <Stack.Screen name="AddMenuItem" component={AddMenuItemScreen} options={{ title: 'Add Item' }} />
             <Stack.Screen name="Analytics" component={AnalyticsScreen} options={{ title: 'Analytics' }} />
+            <Stack.Screen name="SendPackage" component={SendPackageScreen} options={{ title: 'Send Package' }} />
+            <Stack.Screen name="DeliveryTracking" component={DeliveryTrackingScreen} options={{ title: 'Track Delivery' }} />
+            <Stack.Screen name="LocationPicker" component={LocationPickerScreen} options={{ title: 'Pick Location', headerShown: false }} />
         </Stack.Navigator>
     );
 }

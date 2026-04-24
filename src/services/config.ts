@@ -1,6 +1,8 @@
+// Cloud backend (uncomment when done testing locally)
+// export const API_URL = 'https://zen-ful3.onrender.com';
+
 // Local development backend
-// export const API_URL = 'http://10.14.83.36:3000';
-export const API_URL = 'https://zen-ful3.onrender.com';
+export const API_URL = 'http://10.152.243.36:3000';
 
 export const ENDPOINTS = {
     // Auth
@@ -45,4 +47,23 @@ export const ENDPOINTS = {
     ADMIN_VERIFY_RESTAURANT: (id: string) => `/admin/restaurants/${id}/verify`,
     ADMIN_REJECT_RESTAURANT: (id: string) => `/admin/restaurants/${id}/reject`,
     ADMIN_TOGGLE_VISIBILITY: (id: string) => `/admin/restaurants/${id}/visibility`,
+
+    // Deliveries
+    DELIVERY_PRICE_ESTIMATE: '/deliveries/price-estimate',
+    DELIVERIES: '/deliveries',
+    MY_DELIVERIES: '/deliveries/my',
+    DELIVERY_BY_ID: (id: string) => `/deliveries/${id}`,
+    ACCEPT_DELIVERY: (id: string) => `/deliveries/${id}/accept`,
+    DELIVERY_STATUS: (id: string) => `/deliveries/${id}/status`,
+    TRACK_DELIVERY: (code: string) => `/deliveries/track/${code}`,
+    RATE_DELIVERY: (id: string) => `/deliveries/${id}/rate`,
+
+    // Couriers
+    COURIER_REGISTER: '/couriers/register',
+    COURIER_PROFILE: '/couriers/profile',
+    COURIER_ONLINE: '/couriers/online',
+    COURIER_LOCATION: '/couriers/location',
+    COURIER_AVAILABLE_DELIVERIES: '/couriers/available-deliveries',
+    COURIER_MY_DELIVERIES: '/couriers/my-deliveries',
+    COURIER_EARNINGS: '/couriers/earnings',
 };

@@ -58,6 +58,24 @@ class SocketService {
         }
     }
 
+    joinDelivery(deliveryId: string) {
+        if (this.socket) {
+            this.socket.emit('joinDelivery', deliveryId);
+        }
+    }
+
+    onDeliveryStatusUpdate(callback: (delivery: any) => void) {
+        if (this.socket) {
+            this.socket.on('DELIVERY_STATUS_UPDATE', callback);
+        }
+    }
+
+    onCourierLocation(callback: (location: { lat: number; lng: number; timestamp: string }) => void) {
+        if (this.socket) {
+            this.socket.on('COURIER_LOCATION', callback);
+        }
+    }
+
     off(event: string) {
         if (this.socket) {
             this.socket.off(event);
