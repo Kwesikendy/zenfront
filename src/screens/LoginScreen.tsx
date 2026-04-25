@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     View,
     Text,
@@ -9,18 +9,31 @@ import {
     KeyboardAvoidingView,
     Platform,
     ScrollView,
+    Alert,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Animatable from 'react-native-animatable';
 import { useAuth } from '../contexts/AuthContext';
+import {
+    GoogleSignin,
+    statusCodes,
+} from '@react-native-google-signin/google-signin';
 
 export default function LoginScreen({ navigation }: any) {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
+    const [googleLoading, setGoogleLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const { login } = useAuth();
+
+    useEffect(() => {
+        GoogleSignin.configure({
+            webClientId: '534598717647-gg878a2if5rak6qu0eraf9thgc44odo4.apps.googleusercontent.com',
+            offlineAccess: true,
+        });
+    }, []);
 
     const handleLogin = async () => {
         if (!email || !password) {
@@ -35,6 +48,35 @@ export default function LoginScreen({ navigation }: any) {
             alert(error.response?.data?.error || 'Login failed');
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleGoogleSignIn = async () => {
+        try {
+            setGoogleLoading(true);
+            await GoogleSignin.hasPlayServices();
+            const userInfo = await GoogleSignin.signIn();
+            
+            // Here you would typically send the Google token to your backend
+            // For now, we'll just show a success message
+            const userName = userInfo.data?.user?.name || 'User';
+            Alert.alert('Success', `Welcome ${userName}!`);
+            
+            // You'll need to implement Google authentication in your backend
+            // and then call login() with the Google user info
+            
+        } catch (error: any) {
+            if (error.code === statusCodes.SIGN_IN_CANCELLED) {
+                // user cancelled the login flow
+            } else if (error.code === statusCodes.IN_PROGRESS) {
+                // operation (e.g. sign in) is in progress already
+            } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+                Alert.alert('Error', 'Google Play Services not available');
+            } else {
+                Alert.alert('Error', 'Something went wrong with Google Sign-In');
+            }
+        } finally {
+            setGoogleLoading(false);
         }
     };
 
@@ -92,6 +134,10 @@ export default function LoginScreen({ navigation }: any) {
                             </TouchableOpacity>
                         </View>
 
+                        <TouchableOpacity style={styles.forgotPasswordContainer}>
+                            <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
+                        </TouchableOpacity>
+
                         <TouchableOpacity
                             style={styles.loginButton}
                             onPress={handleLogin}
@@ -110,6 +156,27 @@ export default function LoginScreen({ navigation }: any) {
                                     <Text style={styles.loginButtonText}>Sign In</Text>
                                 )}
                             </LinearGradient>
+                        </TouchableOpacity>
+
+                        {/* Google Sign-In Button */}
+                        <TouchableOpacity
+                            style={styles.googleButton}
+                            onPress={handleGoogleSignIn}
+                            disabled={googleLoading}
+                            activeOpacity={0.8}
+                        >
+                            <View style={styles.googleButtonContent}>
+                                {googleLoading ? (
+                                    <ActivityIndicator color="#666" />
+                                ) : (
+                                    <>
+                                        <View style={styles.googleIcon}>
+                                            <Text style={styles.googleIconText}>G</Text>
+                                        </View>
+                                        <Text style={styles.googleButtonText}>Continue with Google</Text>
+                                    </>
+                                )}
+                            </View>
                         </TouchableOpacity>
 
                         <View style={styles.registerContainer}>
@@ -238,5 +305,52 @@ const styles = StyleSheet.create({
         color: '#FF6B35',
         fontSize: 15,
         fontWeight: 'bold',
+    },
+    googleButton: {
+        marginTop: 16,
+        borderRadius: 15,
+        borderWidth: 1,
+        borderColor: '#ddd',
+        backgroundColor: '#fff',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 8,
+        elevation: 4,
+    },
+    googleButtonContent: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 16,
+        paddingHorizontal: 20,
+    },
+    googleIcon: {
+        width: 24,
+        height: 24,
+        borderRadius: 12,
+        backgroundColor: '#4285F4',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginRight: 12,
+    },
+    googleIconText: {
+        color: '#fff',
+        fontSize: 16,
+        fontWeight: 'bold',
+    },
+    googleButtonText: {
+        color: '#666',
+        fontSize: 16,
+        fontWeight: '600',
+    },
+    forgotPasswordContainer: {
+        alignItems: 'flex-end',
+        marginBottom: 16,
+    },
+    forgotPasswordText: {
+        color: '#FF6B35',
+        fontSize: 14,
+        fontWeight: '600',
     },
 });

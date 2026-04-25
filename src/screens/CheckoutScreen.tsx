@@ -562,7 +562,7 @@ const styles = StyleSheet.create({
     },
     placeOrderButton: {
         marginTop: 10,
-        marginBottom: 40,
+        marginBottom: 60,
         borderRadius: 16,
         overflow: 'hidden',
         shadowColor: '#FF6B35',

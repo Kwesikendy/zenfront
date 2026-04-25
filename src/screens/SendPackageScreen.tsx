@@ -269,7 +269,7 @@ export default function SendPackageScreen({ navigation, route }: any) {
 
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: '#f8f9fa' },
-    content: { padding: 20, paddingBottom: 40 },
+    content: { padding: 20, paddingBottom: 60 },
     header: { alignItems: 'center', marginBottom: 24 },
     title: { fontSize: 24, fontWeight: '700', color: '#1a1a1a', marginTop: 8 },
     subtitle: { fontSize: 14, color: '#666', marginTop: 4 },

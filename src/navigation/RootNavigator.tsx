@@ -40,8 +40,8 @@ function CustomerTabs() {
                 tabBarActiveTintColor: '#FF6B35',
                 tabBarInactiveTintColor: '#999',
                 tabBarStyle: {
-                    height: 90,
-                    paddingBottom: 30,
+                    height: 100,
+                    paddingBottom: 40,
                     paddingTop: 8,
                     borderTopWidth: 0,
                     elevation: 8,
@@ -105,8 +105,8 @@ function OwnerTabs() {
                 tabBarActiveTintColor: '#FF6B35',
                 tabBarInactiveTintColor: '#999',
                 tabBarStyle: {
-                    height: 90,
-                    paddingBottom: 30,
+                    height: 100,
+                    paddingBottom: 40,
                     paddingTop: 8,
                     borderTopWidth: 0,
                     elevation: 8,

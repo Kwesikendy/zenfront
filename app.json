@@ -29,6 +29,11 @@
         "backgroundColor": "#FF6B35"
       },
       "package": "com.zenran.mobile",
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyBrJ_hBmKoBD1GE8mMEaD57WnZLZbqJbeU"
+        }
+      },
       "permissions": [
         "INTERNET",
         "ACCESS_NETWORK_STATE",
@@ -45,7 +50,10 @@
           "locationAlwaysAndWhenInUsePermission": "Allow Zenran to use your location to find nearby restaurants and for delivery."
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "@react-native-google-signin/google-signin"
+      ]
     ],
     "web": {
       "favicon": "./assets/favicon.png"
@@ -55,8 +63,9 @@
     },
     "extra": {
       "eas": {
-        "projectId": "912ef68f-dadd-449b-a2cd-0d253dd9bf62"
+        "projectId": "1652a341-57cb-42e7-b730-912bd01606d3"
       }
-    }
+    },
+    "owner": "kwesii"
   }
 }

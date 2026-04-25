@@ -179,6 +179,7 @@ export default function DeliveryTrackingScreen({ route, navigation }: any) {
                 </View>
                 <MapView
                     style={styles.map}
+                    provider={PROVIDER_GOOGLE}
                     initialRegion={{
                         latitude: delivery.pickupLat,
                         longitude: delivery.pickupLng,
@@ -340,7 +341,7 @@ export default function DeliveryTrackingScreen({ route, navigation }: any) {
 
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: '#f8f9fa' },
-    content: { padding: 16, paddingBottom: 40 },
+    content: { padding: 16, paddingBottom: 60 },
     centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
     errorText: { fontSize: 16, color: '#666' },
     statusHeader: {
