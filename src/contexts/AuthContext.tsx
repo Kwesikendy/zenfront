@@ -9,6 +9,7 @@ interface AuthContextType {
     loading: boolean;
     login: (email: string, password: string) => Promise<void>;
     register: (email: string, password: string, name: string, role?: 'USER' | 'OWNER' | 'COURIER') => Promise<void>;
+    firebaseLogin: (idToken: string, name?: string, role?: string) => Promise<void>;
     logout: () => Promise<void>;
 }
 
@@ -55,13 +56,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         await saveAuthData(data);
     };
 
+    const firebaseLogin = async (idToken: string, name?: string, role?: string) => {
+        const data = await authService.firebaseLogin(idToken, name, role);
+        await saveAuthData(data);
+    };
+
     const logout = async () => {
         await AsyncStorage.multiRemove(['accessToken', 'refreshToken', 'user']);
         setUser(null);
     };
 
     return (
-        <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+        <AuthContext.Provider value={{ user, loading, login, register, firebaseLogin, logout }}>
             {children}
         </AuthContext.Provider>
     );

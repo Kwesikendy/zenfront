@@ -9,6 +9,9 @@ export const ENDPOINTS = {
     REGISTER: '/auth/register',
     LOGIN: '/auth/login',
     REFRESH: '/auth/refresh',
+    FIREBASE_LOGIN: '/auth/firebase-login',
+    FORGOT_PASSWORD: '/auth/forgot-password',
+    RESET_PASSWORD: '/auth/reset-password',
 
     // Restaurants
     RESTAURANTS: '/restaurants',

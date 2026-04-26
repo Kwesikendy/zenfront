@@ -15,10 +15,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Animatable from 'react-native-animatable';
 import { useAuth } from '../contexts/AuthContext';
-import {
-    GoogleSignin,
-    statusCodes,
-} from '@react-native-google-signin/google-signin';
+import auth from '@react-native-firebase/auth';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
 
 export default function LoginScreen({ navigation }: any) {
     const [email, setEmail] = useState('');
@@ -26,7 +24,7 @@ export default function LoginScreen({ navigation }: any) {
     const [loading, setLoading] = useState(false);
     const [googleLoading, setGoogleLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
-    const { login } = useAuth();
+    const { login, firebaseLogin } = useAuth();
 
     useEffect(() => {
         GoogleSignin.configure({
@@ -37,15 +35,21 @@ export default function LoginScreen({ navigation }: any) {
 
     const handleLogin = async () => {
         if (!email || !password) {
-            alert('Please fill in all fields');
+            Alert.alert('Error', 'Please fill in all fields');
             return;
         }
-
         setLoading(true);
         try {
-            await login(email, password);
+            const cred = await auth().signInWithEmailAndPassword(email.trim(), password);
+            const idToken = await cred.user.getIdToken();
+            await firebaseLogin(idToken, cred.user.displayName || undefined);
         } catch (error: any) {
-            alert(error.response?.data?.error || 'Login failed');
+            const msg = error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password'
+                ? 'Invalid email or password'
+                : error.code === 'auth/invalid-email'
+                ? 'Invalid email address'
+                : error.message || 'Login failed';
+            Alert.alert('Login Failed', msg);
         } finally {
             setLoading(false);
         }
@@ -55,25 +59,15 @@ export default function LoginScreen({ navigation }: any) {
         try {
             setGoogleLoading(true);
             await GoogleSignin.hasPlayServices();
-            const userInfo = await GoogleSignin.signIn();
-            
-            // Here you would typically send the Google token to your backend
-            // For now, we'll just show a success message
-            const userName = userInfo.data?.user?.name || 'User';
-            Alert.alert('Success', `Welcome ${userName}!`);
-            
-            // You'll need to implement Google authentication in your backend
-            // and then call login() with the Google user info
-            
+            await GoogleSignin.signIn();
+            const { idToken } = await GoogleSignin.getTokens();
+            const googleCredential = auth.GoogleAuthProvider.credential(idToken);
+            const cred = await auth().signInWithCredential(googleCredential);
+            const firebaseIdToken = await cred.user.getIdToken();
+            await firebaseLogin(firebaseIdToken, cred.user.displayName || undefined);
         } catch (error: any) {
-            if (error.code === statusCodes.SIGN_IN_CANCELLED) {
-                // user cancelled the login flow
-            } else if (error.code === statusCodes.IN_PROGRESS) {
-                // operation (e.g. sign in) is in progress already
-            } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-                Alert.alert('Error', 'Google Play Services not available');
-            } else {
-                Alert.alert('Error', 'Something went wrong with Google Sign-In');
+            if (error.code !== 'SIGN_IN_CANCELLED' && error.code !== '12501') {
+                Alert.alert('Error', 'Google Sign-In failed. Please try again.');
             }
         } finally {
             setGoogleLoading(false);
@@ -134,7 +128,10 @@ export default function LoginScreen({ navigation }: any) {
                             </TouchableOpacity>
                         </View>
 
-                        <TouchableOpacity style={styles.forgotPasswordContainer}>
+                        <TouchableOpacity 
+                            style={styles.forgotPasswordContainer}
+                            onPress={() => navigation.navigate('ForgotPassword')}
+                        >
                             <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
                         </TouchableOpacity>
 

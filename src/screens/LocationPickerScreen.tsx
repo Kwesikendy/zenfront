@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
     View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Platform,
+    TextInput, Keyboard, Alert,
 } from 'react-native';
-import { WebView } from 'react-native-webview';
+import MapView, { Marker } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 
@@ -12,61 +13,21 @@ interface LocationResult {
     address: string;
 }
 
-const buildMapHtml = (pinColor: string) => `
-<!DOCTYPE html>
-<html>
-<head>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>
-    <style>
-        body { margin: 0; padding: 0; }
-        #map { width: 100vw; height: 100vh; }
-        #pin {
-            position: absolute; top: 50%; left: 50%;
-            transform: translate(-50%, -100%);
-            z-index: 1000; pointer-events: none;
-        }
-    </style>
-</head>
-<body>
-    <div id="map"></div>
-    <div id="pin">
-        <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="${pinColor}" stroke="#000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-            <circle cx="12" cy="10" r="3" fill="#fff"></circle>
-        </svg>
-    </div>
-    <script>
-        var map = L.map('map', { zoomControl: false }).setView([5.6037, -0.1870], 15);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
-
-        map.on('moveend', function() {
-            var center = map.getCenter();
-            window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'location_update', lat: center.lat, lng: center.lng }));
-        });
-
-        document.addEventListener('message', function(event) { handleMsg(event.data); });
-        window.addEventListener('message', function(event) { handleMsg(event.data); });
-
-        function handleMsg(data) {
-            try {
-                var msg = JSON.parse(data);
-                if (msg.type === 'set_location') {
-                    map.setView([msg.lat, msg.lng], 17);
-                }
-            } catch(e) {}
-        }
-    <\/script>
-</body>
-</html>
-`;
+interface GeocodeResult {
+    formatted_address: string;
+    geometry: {
+        location: {
+            lat: number;
+            lng: number;
+        };
+    };
+}
 
 export default function LocationPickerScreen({ route, navigation }: any) {
     const { type, initialLat, initialLng } = route.params;
     const isPickup = type === 'pickup';
 
-    const webViewRef = useRef<WebView>(null);
+    const mapRef = useRef<MapView>(null);
     const [center, setCenter] = useState<{ lat: number; lng: number }>({
         lat: initialLat || 5.6037,
         lng: initialLng || -0.1870,
@@ -74,7 +35,9 @@ export default function LocationPickerScreen({ route, navigation }: any) {
     const [address, setAddress] = useState('Loading address...');
     const [loading, setLoading] = useState(true);
     const [geocoding, setGeocoding] = useState(false);
-    const [mapReady, setMapReady] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [searching, setSearching] = useState(false);
+    const [searchResults, setSearchResults] = useState<GeocodeResult[]>([]);
 
     useEffect(() => {
         (async () => {
@@ -84,9 +47,6 @@ export default function LocationPickerScreen({ route, navigation }: any) {
                     const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
                     const coord = { lat: loc.coords.latitude, lng: loc.coords.longitude };
                     setCenter(coord);
-                    if (mapReady) {
-                        webViewRef.current?.postMessage(JSON.stringify({ type: 'set_location', lat: coord.lat, lng: coord.lng }));
-                    }
                     reverseGeocode(coord.lat, coord.lng);
                 }
             } else {
@@ -94,14 +54,7 @@ export default function LocationPickerScreen({ route, navigation }: any) {
             }
             setLoading(false);
         })();
-    }, [mapReady]);
-
-    // When map becomes ready, send the initial location
-    useEffect(() => {
-        if (mapReady && center) {
-            webViewRef.current?.postMessage(JSON.stringify({ type: 'set_location', lat: center.lat, lng: center.lng }));
-        }
-    }, [mapReady]);
+    }, []);
 
     const reverseGeocode = async (lat: number, lng: number) => {
         setGeocoding(true);
@@ -121,17 +74,10 @@ export default function LocationPickerScreen({ route, navigation }: any) {
         }
     };
 
-    const handleMessage = (event: any) => {
-        try {
-            const data = JSON.parse(event.nativeEvent.data);
-            if (data.type === 'location_update') {
-                setCenter({ lat: data.lat, lng: data.lng });
-                reverseGeocode(data.lat, data.lng);
-            }
-        } catch (e) {
-            console.error('WebView message error:', e);
-        }
-    };
+    const handleRegionChangeComplete = useCallback((region: any) => {
+        setCenter({ lat: region.latitude, lng: region.longitude });
+        reverseGeocode(region.latitude, region.longitude);
+    }, []);
 
     const handleConfirm = () => {
         const result: LocationResult = {
@@ -152,13 +98,55 @@ export default function LocationPickerScreen({ route, navigation }: any) {
         const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
         const coord = { lat: loc.coords.latitude, lng: loc.coords.longitude };
         setCenter(coord);
-        webViewRef.current?.postMessage(JSON.stringify({ type: 'set_location', lat: coord.lat, lng: coord.lng }));
+        mapRef.current?.animateToRegion({
+            latitude: coord.lat,
+            longitude: coord.lng,
+            latitudeDelta: 0.015,
+            longitudeDelta: 0.015,
+        }, 1000);
         reverseGeocode(coord.lat, coord.lng);
+    };
+
+    const handleSearch = async () => {
+        if (!searchQuery.trim()) return;
+        setSearching(true);
+        Keyboard.dismiss();
+        try {
+            const response = await fetch(
+                `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(searchQuery)}&key=AIzaSyBrJ_hBmKoBD1GE8mMEaD57WnZLZbqJbeU`
+            );
+            const data = await response.json();
+            if (data.results && data.results.length > 0) {
+                setSearchResults(data.results.slice(0, 5));
+            } else {
+                Alert.alert('No results', 'No locations found for your search.');
+                setSearchResults([]);
+            }
+        } catch (e) {
+            Alert.alert('Error', 'Failed to search. Please try again.');
+        } finally {
+            setSearching(false);
+        }
+    };
+
+    const handleSelectResult = (result: GeocodeResult) => {
+        const lat = result.geometry.location.lat;
+        const lng = result.geometry.location.lng;
+        setCenter({ lat, lng });
+        setAddress(result.formatted_address);
+        setSearchResults([]);
+        setSearchQuery('');
+        mapRef.current?.animateToRegion({
+            latitude: lat,
+            longitude: lng,
+            latitudeDelta: 0.015,
+            longitudeDelta: 0.015,
+        }, 1000);
     };
 
     const pinColor = isPickup ? '#4CAF50' : '#F44336';
 
-    if (loading && !mapReady) {
+    if (loading) {
         return (
             <View style={styles.centered}>
                 <ActivityIndicator size="large" color="#FF6B35" />
@@ -180,28 +168,78 @@ export default function LocationPickerScreen({ route, navigation }: any) {
                 </Text>
             </View>
 
-            {/* Instruction */}
-            <View style={styles.instruction}>
-                <Ionicons name="hand-left-outline" size={16} color="#666" />
-                <Text style={styles.instructionText}>Drag the map to move the pin to the exact location</Text>
+            {/* Search Bar */}
+            <View style={styles.searchContainer}>
+                <Ionicons name="search" size={18} color="#666" style={styles.searchIcon} />
+                <TextInput
+                    style={styles.searchInput}
+                    placeholder="Search location (e.g., Accra Mall, Circle)"
+                    placeholderTextColor="#999"
+                    value={searchQuery}
+                    onChangeText={setSearchQuery}
+                    onSubmitEditing={handleSearch}
+                    returnKeyType="search"
+                />
+                {searching ? (
+                    <ActivityIndicator size="small" color="#FF6B35" style={styles.searchLoader} />
+                ) : (
+                    <TouchableOpacity onPress={handleSearch} style={styles.searchButton}>
+                        <Text style={styles.searchButtonText}>Search</Text>
+                    </TouchableOpacity>
+                )}
             </View>
 
-            {/* Map (WebView + Leaflet) */}
+            {/* Search Results */}
+            {searchResults.length > 0 && (
+                <View style={styles.resultsContainer}>
+                    {searchResults.map((result, index) => (
+                        <TouchableOpacity
+                            key={index}
+                            style={styles.resultItem}
+                            onPress={() => handleSelectResult(result)}
+                        >
+                            <Ionicons name="location-outline" size={16} color="#666" />
+                            <Text style={styles.resultText} numberOfLines={2}>{result.formatted_address}</Text>
+                        </TouchableOpacity>
+                    ))}
+                </View>
+            )}
+
+            {/* Map */}
             <View style={styles.mapContainer}>
-                <WebView
-                    ref={webViewRef}
-                    source={{ html: buildMapHtml(pinColor) }}
+                <MapView
+                    ref={mapRef}
                     style={styles.map}
-                    onMessage={handleMessage}
-                    onLoadEnd={() => setMapReady(true)}
-                    javaScriptEnabled
-                    domStorageEnabled
-                />
+                    initialRegion={{
+                        latitude: center.lat,
+                        longitude: center.lng,
+                        latitudeDelta: 0.015,
+                        longitudeDelta: 0.015,
+                    }}
+                    onRegionChangeComplete={handleRegionChangeComplete}
+                >
+                    <Marker
+                        coordinate={{ latitude: center.lat, longitude: center.lng }}
+                        pinColor={pinColor}
+                        title={isPickup ? 'Pickup' : 'Dropoff'}
+                    />
+                </MapView>
+
+                {/* Center Pin Overlay */}
+                <View style={styles.centerPin} pointerEvents="none">
+                    <Ionicons name="location" size={40} color={pinColor} />
+                </View>
 
                 {/* My Location FAB */}
                 <TouchableOpacity style={styles.myLocationBtn} onPress={handleMyLocation}>
                     <Ionicons name="locate" size={24} color="#FF6B35" />
                 </TouchableOpacity>
+            </View>
+
+            {/* Instruction */}
+            <View style={styles.instruction}>
+                <Ionicons name="hand-left-outline" size={16} color="#666" />
+                <Text style={styles.instructionText}>Drag the map to adjust the pin location</Text>
             </View>
 
             {/* Address Bar */}
@@ -244,6 +282,76 @@ const styles = StyleSheet.create({
     instructionText: { fontSize: 13, color: '#666', flex: 1 },
     mapContainer: { flex: 1, position: 'relative' },
     map: { flex: 1 },
+    centerPin: {
+        position: 'absolute',
+        top: '50%',
+        left: '50%',
+        marginLeft: -20,
+        marginTop: -40,
+        zIndex: 10,
+    },
+    searchContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#fff',
+        marginHorizontal: 12,
+        marginTop: 8,
+        marginBottom: 4,
+        borderRadius: 12,
+        paddingHorizontal: 12,
+        borderWidth: 1,
+        borderColor: '#eee',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+        elevation: 3,
+    },
+    searchIcon: { marginRight: 8 },
+    searchInput: {
+        flex: 1,
+        paddingVertical: 12,
+        fontSize: 14,
+        color: '#333',
+    },
+    searchButton: {
+        backgroundColor: '#FF6B35',
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 8,
+    },
+    searchButtonText: {
+        color: '#fff',
+        fontSize: 13,
+        fontWeight: '600',
+    },
+    searchLoader: { marginHorizontal: 8 },
+    resultsContainer: {
+        backgroundColor: '#fff',
+        marginHorizontal: 12,
+        borderRadius: 8,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+        elevation: 3,
+        zIndex: 20,
+        maxHeight: 200,
+    },
+    resultItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        borderBottomWidth: 1,
+        borderBottomColor: '#f0f0f0',
+    },
+    resultText: {
+        flex: 1,
+        fontSize: 13,
+        color: '#333',
+    },
     myLocationBtn: {
         position: 'absolute', bottom: 16, right: 16,
         backgroundColor: '#fff', width: 48, height: 48, borderRadius: 24,

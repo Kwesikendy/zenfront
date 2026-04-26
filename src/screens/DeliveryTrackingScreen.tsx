@@ -177,49 +177,57 @@ export default function DeliveryTrackingScreen({ route, navigation }: any) {
                     <Text style={styles.mapTitle}>Live Tracking</Text>
                     {courierLocation && <View style={styles.liveDot} />}
                 </View>
-                <MapView
-                    style={styles.map}
-                    provider={PROVIDER_GOOGLE}
-                    initialRegion={{
-                        latitude: delivery.pickupLat,
-                        longitude: delivery.pickupLng,
-                        latitudeDelta: Math.abs(delivery.dropoffLat - delivery.pickupLat) * 2.5 || 0.05,
-                        longitudeDelta: Math.abs(delivery.dropoffLng - delivery.pickupLng) * 2.5 || 0.05,
-                    }}
-                    region={courierLocation ? {
-                        latitude: courierLocation.lat,
-                        longitude: courierLocation.lng,
-                        latitudeDelta: 0.015,
-                        longitudeDelta: 0.015,
-                    } : undefined}
-                >
-                    {/* Pickup Marker */}
-                    <Marker
-                        coordinate={{ latitude: delivery.pickupLat, longitude: delivery.pickupLng }}
-                        title="Pickup"
-                        description={delivery.pickupAddress}
-                        pinColor="#4CAF50"
-                    />
-                    {/* Dropoff Marker */}
-                    <Marker
-                        coordinate={{ latitude: delivery.dropoffLat, longitude: delivery.dropoffLng }}
-                        title="Dropoff"
-                        description={delivery.dropoffAddress}
-                        pinColor="#F44336"
-                    />
-                    {/* Courier Marker (real-time) */}
-                    {courierLocation && (
+                {typeof delivery.pickupLat === 'number' && typeof delivery.pickupLng === 'number' &&
+                 typeof delivery.dropoffLat === 'number' && typeof delivery.dropoffLng === 'number' ? (
+                    <MapView
+                        style={styles.map}
+                        provider={PROVIDER_GOOGLE}
+                        initialRegion={{
+                            latitude: delivery.pickupLat,
+                            longitude: delivery.pickupLng,
+                            latitudeDelta: Math.abs(delivery.dropoffLat - delivery.pickupLat) * 2.5 || 0.05,
+                            longitudeDelta: Math.abs(delivery.dropoffLng - delivery.pickupLng) * 2.5 || 0.05,
+                        }}
+                        region={courierLocation ? {
+                            latitude: courierLocation.lat,
+                            longitude: courierLocation.lng,
+                            latitudeDelta: 0.015,
+                            longitudeDelta: 0.015,
+                        } : undefined}
+                    >
+                        {/* Pickup Marker */}
                         <Marker
-                            coordinate={{ latitude: courierLocation.lat, longitude: courierLocation.lng }}
-                            title="Courier"
-                            description="Your courier's live location"
-                        >
-                            <View style={styles.courierMarker}>
-                                <Ionicons name="bicycle" size={20} color="#fff" />
-                            </View>
-                        </Marker>
-                    )}
-                </MapView>
+                            coordinate={{ latitude: delivery.pickupLat, longitude: delivery.pickupLng }}
+                            title="Pickup"
+                            description={delivery.pickupAddress || 'Pickup Location'}
+                            pinColor="#4CAF50"
+                        />
+                        {/* Dropoff Marker */}
+                        <Marker
+                            coordinate={{ latitude: delivery.dropoffLat, longitude: delivery.dropoffLng }}
+                            title="Dropoff"
+                            description={delivery.dropoffAddress || 'Dropoff Location'}
+                            pinColor="#F44336"
+                        />
+                        {/* Courier Marker (real-time) */}
+                        {courierLocation && typeof courierLocation.lat === 'number' && typeof courierLocation.lng === 'number' && (
+                            <Marker
+                                coordinate={{ latitude: courierLocation.lat, longitude: courierLocation.lng }}
+                                title="Courier"
+                                description="Your courier's live location"
+                            >
+                                <View style={styles.courierMarker}>
+                                    <Ionicons name="bicycle" size={20} color="#fff" />
+                                </View>
+                            </Marker>
+                        )}
+                    </MapView>
+                ) : (
+                    <View style={styles.mapError}>
+                        <Ionicons name="location-outline" size={40} color="#ccc" />
+                        <Text style={styles.mapErrorText}>Map location unavailable</Text>
+                    </View>
+                )}
                 {courierLocation && (
                     <View style={styles.mapLegend}>
                         <View style={styles.legendItem}>
@@ -432,4 +440,15 @@ const styles = StyleSheet.create({
         marginTop: 8,
     },
     cancelBtnText: { color: '#F44336', fontWeight: '600', fontSize: 15 },
+    mapError: {
+        height: 200,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#f8f9fa',
+    },
+    mapErrorText: {
+        fontSize: 14,
+        color: '#999',
+        marginTop: 8,
+    },
 });

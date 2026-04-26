@@ -21,9 +21,27 @@ export const authService = {
         return response.data;
     },
 
+    firebaseLogin: async (idToken: string, name?: string, role?: string) => {
+        const response = await api.post<AuthResponse>(ENDPOINTS.FIREBASE_LOGIN, { idToken, name, role });
+        return response.data;
+    },
+
     refresh: async (refreshToken: string) => {
         const response = await api.post<{ accessToken: string }>(ENDPOINTS.REFRESH, {
             token: refreshToken,
+        });
+        return response.data;
+    },
+
+    forgotPassword: async (email: string) => {
+        const response = await api.post<{ message: string }>(ENDPOINTS.FORGOT_PASSWORD, { email });
+        return response.data;
+    },
+
+    resetPassword: async (token: string, newPassword: string) => {
+        const response = await api.post<{ message: string }>(ENDPOINTS.RESET_PASSWORD, {
+            token,
+            newPassword,
         });
         return response.data;
     },

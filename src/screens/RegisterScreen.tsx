@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     View,
     Text,
@@ -15,6 +15,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Animatable from 'react-native-animatable';
 import { useAuth } from '../contexts/AuthContext';
+import auth from '@react-native-firebase/auth';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
 
 export default function RegisterScreen({ navigation }: any) {
     const [name, setName] = useState('');
@@ -25,7 +27,15 @@ export default function RegisterScreen({ navigation }: any) {
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [loading, setLoading] = useState(false);
-    const { register } = useAuth();
+    const [googleLoading, setGoogleLoading] = useState(false);
+    const { register, firebaseLogin } = useAuth();
+
+    useEffect(() => {
+        GoogleSignin.configure({
+            webClientId: '534598717647-gg878a2if5rak6qu0eraf9thgc44odo4.apps.googleusercontent.com',
+            offlineAccess: true,
+        });
+    }, []);
 
     const handleRegister = async () => {
         if (!name || !email || !password || !confirmPassword) {
@@ -45,11 +55,40 @@ export default function RegisterScreen({ navigation }: any) {
 
         setLoading(true);
         try {
-            await register(email, password, name, role);
+            const cred = await auth().createUserWithEmailAndPassword(email.trim(), password);
+            await cred.user.updateProfile({ displayName: name });
+            const idToken = await cred.user.getIdToken();
+            await firebaseLogin(idToken, name, role);
         } catch (error: any) {
-            Alert.alert('Registration Failed', error.response?.data?.error || 'Please try again');
+            const msg = error.code === 'auth/email-already-in-use'
+                ? 'An account with this email already exists'
+                : error.code === 'auth/invalid-email'
+                ? 'Invalid email address'
+                : error.code === 'auth/weak-password'
+                ? 'Password is too weak'
+                : error.message || 'Registration failed';
+            Alert.alert('Registration Failed', msg);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleGoogleSignUp = async () => {
+        try {
+            setGoogleLoading(true);
+            await GoogleSignin.hasPlayServices();
+            await GoogleSignin.signIn();
+            const { idToken } = await GoogleSignin.getTokens();
+            const googleCredential = auth.GoogleAuthProvider.credential(idToken);
+            const cred = await auth().signInWithCredential(googleCredential);
+            const firebaseIdToken = await cred.user.getIdToken();
+            await firebaseLogin(firebaseIdToken, cred.user.displayName || undefined, role);
+        } catch (error: any) {
+            if (error.code !== 'SIGN_IN_CANCELLED' && error.code !== '12501') {
+                Alert.alert('Error', 'Google Sign-Up failed. Please try again.');
+            }
+        } finally {
+            setGoogleLoading(false);
         }
     };
 
@@ -192,6 +231,27 @@ export default function RegisterScreen({ navigation }: any) {
                                     <Text style={styles.registerButtonText}>Create Account</Text>
                                 )}
                             </LinearGradient>
+                        </TouchableOpacity>
+
+                        {/* Google Sign-Up Button */}
+                        <TouchableOpacity
+                            style={styles.googleButton}
+                            onPress={handleGoogleSignUp}
+                            disabled={googleLoading}
+                            activeOpacity={0.8}
+                        >
+                            <View style={styles.googleButtonContent}>
+                                {googleLoading ? (
+                                    <ActivityIndicator color="#666" />
+                                ) : (
+                                    <>
+                                        <View style={styles.googleIcon}>
+                                            <Text style={styles.googleIconText}>G</Text>
+                                        </View>
+                                        <Text style={styles.googleButtonText}>Sign up with Google</Text>
+                                    </>
+                                )}
+                            </View>
                         </TouchableOpacity>
 
                         <View style={styles.loginContainer}>
@@ -355,5 +415,43 @@ const styles = StyleSheet.create({
         color: '#FF6B35',
         fontSize: 15,
         fontWeight: 'bold',
+    },
+    googleButton: {
+        marginTop: 16,
+        borderRadius: 15,
+        borderWidth: 1,
+        borderColor: '#ddd',
+        backgroundColor: '#fff',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 8,
+        elevation: 4,
+    },
+    googleButtonContent: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 16,
+        paddingHorizontal: 20,
+    },
+    googleIcon: {
+        width: 24,
+        height: 24,
+        borderRadius: 12,
+        backgroundColor: '#4285F4',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginRight: 12,
+    },
+    googleIconText: {
+        color: '#fff',
+        fontSize: 16,
+        fontWeight: 'bold',
+    },
+    googleButtonText: {
+        color: '#666',
+        fontSize: 16,
+        fontWeight: '600',
     },
 });
