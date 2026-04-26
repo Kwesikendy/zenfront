@@ -66,7 +66,7 @@ export default function RegisterScreen({ navigation }: any) {
                 ? 'Invalid email address'
                 : error.code === 'auth/weak-password'
                 ? 'Password is too weak'
-                : error.message || 'Registration failed';
+                : `${error.code || ''} ${error.message || 'Registration failed'}`.trim();
             Alert.alert('Registration Failed', msg);
         } finally {
             setLoading(false);

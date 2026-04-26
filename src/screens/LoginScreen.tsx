@@ -44,11 +44,11 @@ export default function LoginScreen({ navigation }: any) {
             const idToken = await cred.user.getIdToken();
             await firebaseLogin(idToken, cred.user.displayName || undefined);
         } catch (error: any) {
-            const msg = error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password'
+            const msg = error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential'
                 ? 'Invalid email or password'
                 : error.code === 'auth/invalid-email'
                 ? 'Invalid email address'
-                : error.message || 'Login failed';
+                : `${error.code || ''} ${error.message || 'Login failed'}`.trim();
             Alert.alert('Login Failed', msg);
         } finally {
             setLoading(false);
