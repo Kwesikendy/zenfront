@@ -137,6 +137,14 @@ export default function DeliveryHistoryScreen({ navigation }: any) {
                     </View>
                 }
             />
+            <TouchableOpacity
+                style={styles.fab}
+                onPress={() => navigation.navigate('SendPackage')}
+                activeOpacity={0.8}
+            >
+                <Ionicons name="add" size={28} color="#fff" />
+                <Text style={styles.fabText}>Send Package</Text>
+            </TouchableOpacity>
         </View>
     );
 }
@@ -174,4 +182,23 @@ const styles = StyleSheet.create({
         borderRadius: 10, marginTop: 20,
     },
     sendBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+    fab: {
+        position: 'absolute',
+        bottom: 24,
+        left: 16,
+        right: 16,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+        backgroundColor: '#FF6B35',
+        paddingVertical: 16,
+        borderRadius: 14,
+        shadowColor: '#FF6B35',
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.4,
+        shadowRadius: 12,
+        elevation: 10,
+    },
+    fabText: { color: '#fff', fontWeight: '800', fontSize: 16 },
 });

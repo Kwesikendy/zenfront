@@ -91,6 +91,10 @@ export default function SendPackageScreen({ navigation, route }: any) {
             Alert.alert('Missing Fields', 'Please fill in all fields');
             return;
         }
+        if (!dropoffSet) {
+            Alert.alert('Dropoff Required', 'Please select a dropoff location on the map');
+            return;
+        }
 
         setSubmitting(true);
         try {

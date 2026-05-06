@@ -58,17 +58,20 @@ export default function LoginScreen({ navigation }: any) {
     const handleGoogleSignIn = async () => {
         try {
             setGoogleLoading(true);
-            await GoogleSignin.hasPlayServices();
-            await GoogleSignin.signIn();
-            const { idToken } = await GoogleSignin.getTokens();
-            const googleCredential = auth.GoogleAuthProvider.credential(idToken);
+            await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+            const signInResult = await GoogleSignin.signIn();
+            const googleCredential = auth.GoogleAuthProvider.credential(signInResult.data?.idToken!);
             const cred = await auth().signInWithCredential(googleCredential);
             const firebaseIdToken = await cred.user.getIdToken();
             await firebaseLogin(firebaseIdToken, cred.user.displayName || undefined);
         } catch (error: any) {
-            if (error.code !== 'SIGN_IN_CANCELLED' && error.code !== '12501') {
-                Alert.alert('Error', 'Google Sign-In failed. Please try again.');
+            if (error.code === 'SIGN_IN_CANCELLED' || error.code === '12501') {
+                return;
             }
+            const detail = error.code
+                ? `[${error.code}] ${error.message || ''}`
+                : (error.message || 'Unknown error');
+            Alert.alert('Google Sign-In Failed', detail);
         } finally {
             setGoogleLoading(false);
         }
