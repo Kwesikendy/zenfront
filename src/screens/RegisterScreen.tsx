@@ -16,7 +16,6 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Animatable from 'react-native-animatable';
 import { useAuth } from '../contexts/AuthContext';
 import auth from '@react-native-firebase/auth';
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
 
 export default function RegisterScreen({ navigation }: any) {
     const [name, setName] = useState('');
@@ -27,15 +26,7 @@ export default function RegisterScreen({ navigation }: any) {
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [loading, setLoading] = useState(false);
-    const [googleLoading, setGoogleLoading] = useState(false);
     const { register, firebaseLogin } = useAuth();
-
-    useEffect(() => {
-        GoogleSignin.configure({
-            webClientId: '534598717647-gg878a2if5rak6qu0eraf9thgc44odo4.apps.googleusercontent.com',
-            offlineAccess: true,
-        });
-    }, []);
 
     const handleRegister = async () => {
         if (!name || !email || !password || !confirmPassword) {
@@ -70,28 +61,6 @@ export default function RegisterScreen({ navigation }: any) {
             Alert.alert('Registration Failed', msg);
         } finally {
             setLoading(false);
-        }
-    };
-
-    const handleGoogleSignUp = async () => {
-        try {
-            setGoogleLoading(true);
-            await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
-            const signInResult = await GoogleSignin.signIn();
-            const googleCredential = auth.GoogleAuthProvider.credential(signInResult.data?.idToken!);
-            const cred = await auth().signInWithCredential(googleCredential);
-            const firebaseIdToken = await cred.user.getIdToken();
-            await firebaseLogin(firebaseIdToken, cred.user.displayName || undefined, role);
-        } catch (error: any) {
-            if (error.code === 'SIGN_IN_CANCELLED' || error.code === '12501') {
-                return;
-            }
-            const detail = error.code
-                ? `[${error.code}] ${error.message || ''}`
-                : (error.message || 'Unknown error');
-            Alert.alert('Google Sign-Up Failed', detail);
-        } finally {
-            setGoogleLoading(false);
         }
     };
 
@@ -234,27 +203,6 @@ export default function RegisterScreen({ navigation }: any) {
                                     <Text style={styles.registerButtonText}>Create Account</Text>
                                 )}
                             </LinearGradient>
-                        </TouchableOpacity>
-
-                        {/* Google Sign-Up Button */}
-                        <TouchableOpacity
-                            style={styles.googleButton}
-                            onPress={handleGoogleSignUp}
-                            disabled={googleLoading}
-                            activeOpacity={0.8}
-                        >
-                            <View style={styles.googleButtonContent}>
-                                {googleLoading ? (
-                                    <ActivityIndicator color="#666" />
-                                ) : (
-                                    <>
-                                        <View style={styles.googleIcon}>
-                                            <Text style={styles.googleIconText}>G</Text>
-                                        </View>
-                                        <Text style={styles.googleButtonText}>Sign up with Google</Text>
-                                    </>
-                                )}
-                            </View>
                         </TouchableOpacity>
 
                         <View style={styles.loginContainer}>

@@ -16,22 +16,13 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Animatable from 'react-native-animatable';
 import { useAuth } from '../contexts/AuthContext';
 import auth from '@react-native-firebase/auth';
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
 
 export default function LoginScreen({ navigation }: any) {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
-    const [googleLoading, setGoogleLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const { login, firebaseLogin } = useAuth();
-
-    useEffect(() => {
-        GoogleSignin.configure({
-            webClientId: '534598717647-gg878a2if5rak6qu0eraf9thgc44odo4.apps.googleusercontent.com',
-            offlineAccess: true,
-        });
-    }, []);
 
     const handleLogin = async () => {
         if (!email || !password) {
@@ -52,28 +43,6 @@ export default function LoginScreen({ navigation }: any) {
             Alert.alert('Login Failed', msg);
         } finally {
             setLoading(false);
-        }
-    };
-
-    const handleGoogleSignIn = async () => {
-        try {
-            setGoogleLoading(true);
-            await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
-            const signInResult = await GoogleSignin.signIn();
-            const googleCredential = auth.GoogleAuthProvider.credential(signInResult.data?.idToken!);
-            const cred = await auth().signInWithCredential(googleCredential);
-            const firebaseIdToken = await cred.user.getIdToken();
-            await firebaseLogin(firebaseIdToken, cred.user.displayName || undefined);
-        } catch (error: any) {
-            if (error.code === 'SIGN_IN_CANCELLED' || error.code === '12501') {
-                return;
-            }
-            const detail = error.code
-                ? `[${error.code}] ${error.message || ''}`
-                : (error.message || 'Unknown error');
-            Alert.alert('Google Sign-In Failed', detail);
-        } finally {
-            setGoogleLoading(false);
         }
     };
 
@@ -156,27 +125,6 @@ export default function LoginScreen({ navigation }: any) {
                                     <Text style={styles.loginButtonText}>Sign In</Text>
                                 )}
                             </LinearGradient>
-                        </TouchableOpacity>
-
-                        {/* Google Sign-In Button */}
-                        <TouchableOpacity
-                            style={styles.googleButton}
-                            onPress={handleGoogleSignIn}
-                            disabled={googleLoading}
-                            activeOpacity={0.8}
-                        >
-                            <View style={styles.googleButtonContent}>
-                                {googleLoading ? (
-                                    <ActivityIndicator color="#666" />
-                                ) : (
-                                    <>
-                                        <View style={styles.googleIcon}>
-                                            <Text style={styles.googleIconText}>G</Text>
-                                        </View>
-                                        <Text style={styles.googleButtonText}>Continue with Google</Text>
-                                    </>
-                                )}
-                            </View>
                         </TouchableOpacity>
 
                         <View style={styles.registerContainer}>
@@ -305,44 +253,6 @@ const styles = StyleSheet.create({
         color: '#FF6B35',
         fontSize: 15,
         fontWeight: 'bold',
-    },
-    googleButton: {
-        marginTop: 16,
-        borderRadius: 15,
-        borderWidth: 1,
-        borderColor: '#ddd',
-        backgroundColor: '#fff',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 8,
-        elevation: 4,
-    },
-    googleButtonContent: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 16,
-        paddingHorizontal: 20,
-    },
-    googleIcon: {
-        width: 24,
-        height: 24,
-        borderRadius: 12,
-        backgroundColor: '#4285F4',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginRight: 12,
-    },
-    googleIconText: {
-        color: '#fff',
-        fontSize: 16,
-        fontWeight: 'bold',
-    },
-    googleButtonText: {
-        color: '#666',
-        fontSize: 16,
-        fontWeight: '600',
     },
     forgotPasswordContainer: {
         alignItems: 'flex-end',
